@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Y2K Game Control</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#c6c3bd;color:#000;font:16px Tahoma,Geneva,Verdana,sans-serif}
+main{max-width:520px;margin:auto;padding:12px;display:grid;gap:12px}
+header{background:#3a1259;color:#fff;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#time{font:bold 34px "Courier New",monospace;color:#ffb35c}
+#log{background:#fff;border:2px solid;border-color:#807d78 #fff #fff #807d78;height:220px;overflow-y:auto;padding:8px;line-height:1.5;overflow-wrap:anywhere}
+.k{color:#b0002b;font-weight:bold}.p{color:#0a2fc4;font-weight:bold}small{color:#5c5955}
+form{display:flex;gap:6px}
+input{flex:1;min-width:0;font:inherit;padding:12px;border:2px solid;border-color:#807d78 #fff #fff #807d78}
+button{font:inherit;min-height:48px;padding:8px 12px;background:#d6d3cd;color:#000;border:2px solid;border-color:#fff #45423e #45423e #fff}
+button:active{border-color:#45423e #fff #fff #45423e}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+h2{font-size:16px;margin:0 0 6px}
+</style></head><body><main>
+<header><div id="status" role="status">Connecting...</div><div id="time">--:--</div></header>
+<section><h2>Chat as xX_Y2Kevin_Xx</h2><div id="log" aria-live="polite"></div></section>
+<form id="f"><input id="t" maxlength="500" autocomplete="off" aria-label="Message as Kevin" placeholder="Message"><button>Send</button></form>
+<section><h2>Quick messages</h2><div class="grid" id="quick"></div></section>
+<section><h2>Clock</h2><div class="grid"><button id="pause">Pause</button><button data-c="time" data-d='{"seconds":120,"resume":true}'>Add 2 min</button><button data-c="time" data-d='{"seconds":-60}'>Lose 1 min</button></div></section>
+<section><h2>Effects</h2><div class="grid"><button data-c="glitch">Glitch</button><button data-c="sound" data-d='{"name":"alarm"}'>Alarm</button><button data-c="sound" data-d='{"name":"error"}'>Error</button><button data-c="sound" data-d='{"name":"modem"}'>Modem</button><button data-c="buddy" data-d='{"on":true}'>Kevin on</button><button data-c="buddy" data-d='{"on":false}'>Kevin off</button></div></section>
+<button id="reset">Reset game</button>
+</main>
+<script src="../vendor/supabase.js"></script><script src="../net.js"></script>
+<script>
+const QUICK = ["u there??", "hurry!!", "brb mom needs the phone"];
+const $ = id => document.getElementById(id);
+let relay = false, seenAt = 0, state = null;
+function status() {
+  const live = Date.now() - seenAt < 9000;
+  $("status").textContent = live ? (state.online ? "Game connected" : "Game is on the Connect screen") : relay ? "Waiting for the game screen" : "No connection, retrying";
+  if (!live) $("time").textContent = "--:--";
+}
+setInterval(status, 1000);
+const pending = {};
+const send = connectRoom((type, d) => {
+  if (type === "state") {
+    state = d; seenAt = Date.now(); const s = d.left;
+    $("time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    $("pause").textContent = d.running ? "Pause" : "Resume"; status();
+  }
+  if (type === "reply") add(d.from, d.text, "p");
+  if (type === "ack" && pending[d.id]) { pending[d.id].textContent = " delivered"; delete pending[d.id]; }
+}, ok => { relay = ok; status(); if (ok) setTimeout(() => send("hello")); });
+function add(who, text, cls) {
+  const d = document.createElement("div"), b = document.createElement("span"), n = document.createElement("small");
+  b.className = cls; b.textContent = who + ": "; d.append(b, text, n); $("log").append(d); $("log").scrollTop = 1e9; return n;
+}
+function im(text) {
+  const note = add("Kevin", text, "k"); note.textContent = " sending"; const id = send("im", { text }); pending[id] = note;
+  setTimeout(() => { if (pending[id]) { note.textContent = " not delivered"; delete pending[id]; } }, 5000);
+}
+let typed = 0;
+$("t").oninput = () => { if (!$("t").value) { typed = 0; send("typing", { on: false }); } else if (Date.now() - typed > 2500) { typed = Date.now(); send("typing", { on: true }); } };
+$("f").onsubmit = e => { e.preventDefault(); const t = $("t").value.trim(); if (!t) return; $("t").value = ""; typed = 0; im(t); };
+$("quick").append(...QUICK.map(q => { const b = document.createElement("button"); b.textContent = q; b.onclick = () => im(q); return b; }));
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => send(b.dataset.c, JSON.parse(b.dataset.d || "{}")));
+$("pause").onclick = () => send("pause", { on: !!(state && state.running) });
+$("reset").onclick = () => { if (confirm("Reset the game to the Connect screen and 30:00?")) { send("reset"); $("log").replaceChildren(); } };
+const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); }); document.addEventListener("click", awake, { once: true });
+</script></body></html>
