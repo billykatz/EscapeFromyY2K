@@ -11,10 +11,13 @@ MSG = "Screw them. They can't find the file. It is IN the computer!"
 KEYS = {"2":"abc","3":"def","4":"ghi","5":"jkl","6":"mno","7":"pqrs","8":"tuv","9":"wxyz"}
 TAP = {c:k*(i+1) for k,s in KEYS.items() for i,c in enumerate(s)}
 ROWS = ["1234567890","qwertyuiop","asdfghjkl","zxcvbnm"]
-def press(ch):   # each key types its right-hand neighbour, wrapping at the row end
-    for r in ROWS:
+# Which way the characters on each row slide. "left": every key types what is printed on the key to its right.
+# "right": every key types what is printed on the key to its left. Row ends wrap around.
+SHIFT = ["left","right","left","right"]
+def press(ch):   # the key a player must press to get ch
+    for r, way in zip(ROWS, SHIFT):
         if ch.lower() in r:
-            k = r[(r.index(ch.lower())-1) % len(r)]
+            k = r[(r.index(ch.lower()) + (-1 if way == "left" else 1)) % len(r)]
             return k.upper() if ch.isupper() else k
     return ch
 rnd = random.Random(1999)
@@ -38,7 +41,7 @@ login = "123ollyOllyOxenFree456"
 tap = " / ".join(" ".join(TAP.get(c,c) for c in w.lower()) for w in MSG.split())
 inv = {v:k for k,v in TAP.items()}
 assert " ".join("".join(inv.get(t,t) for t in w.split()) for w in tap.split(" / ")) == MSG.lower()
-out = {"loginPassword":login,"loginKeysToPress":"".join(map(press,login)),"folderPassword":PW,"folderDecoy":DECOY,
+out = {"loginPassword":login,"keyboardShift":SHIFT,"loginKeysToPress":"".join(map(press,login)),"folderPassword":PW,"folderDecoy":DECOY,
  "t9FileName":"".join(TAP[c][0] for c in "dontlook"),"t9Message":MSG,"t9Code":tap,"ceo":"MadisonP_OPP","hunter":"l337BugHun73r","teams":teams}
 open(os.path.join(os.path.dirname(__file__),"../config/answers.js"),"w").write("// Made by tools/make-answers.py\nwindow.ANSWERS = "+json.dumps(out,indent=1)+";\n")
 print(out["loginKeysToPress"], out["t9FileName"]); print(tap)

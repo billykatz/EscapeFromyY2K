@@ -2,14 +2,31 @@
 const FILES = window.SOUNDS || {};
 let ac = null, out = null;
 
-function initAudio() {           // must be called from a click
+/* Safari is strict: audio must start inside a click or key press, and it can be paused again later
+   (switching tabs, going full screen, a phone call). So every click and key press checks it. */
+function initAudio() {
   if (!ac) {
-    ac = new AudioContext();
-    out = ac.createDynamicsCompressor();
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}   // ignore the iPad mute switch
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    out = safari ? ac.createGain() : ac.createDynamicsCompressor();       // Safari's compressor can go silent
+    if (safari) out.gain.value = 0.7;
     out.connect(ac.destination);
+    const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, ac.sampleRate); b.connect(ac.destination); b.start(0);
+    chirp();                                                              // played inside the click itself
   }
-  ac.resume();
+  if (ac.state !== "running") ac.resume().catch(() => {});
 }
+function chirp() { const t = ac.currentTime + 0.02; tone(660, t, 0.12, 0.2, "square"); tone(990, t + 0.13, 0.16, 0.2, "square"); }
+let clockAt = 0, clockSeen = 0, ticking = false;
+setInterval(() => { if (!ac) return; const t = ac.currentTime; ticking = ac.state === "running" && t > clockAt; if (ticking || !clockSeen) clockSeen = Date.now(); clockAt = t; }, 500);
+const soundOK = () => !!ac && ticking;
+for (const type of ["pointerdown", "pointerup", "click", "keydown", "touchend"]) addEventListener(type, () => {
+  if (!ac) return;
+  if (ac.state === "running" && !ticking && Date.now() - clockSeen > 3000) { ac.close().catch(() => {}); ac = null; clockSeen = 0; clockAt = 0; }   // stuck: start over
+  initAudio();
+}, true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ac && ac.state !== "running") ac.resume().catch(() => {}); });
 function env(at, len, vol) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, at);
@@ -83,6 +100,7 @@ const SYNTH = {
 };
 function playSound(name) {
   if (!ac) return;
-  if (FILES[name]) return void new Audio(FILES[name]).play().catch(() => {});
-  if (SYNTH[name]) SYNTH[name]();
+  const play = () => { if (FILES[name]) new Audio(FILES[name]).play().catch(() => {}); else if (SYNTH[name]) SYNTH[name](); };
+  if (ac.state === "running") return play();
+  const asked = Date.now(); ac.resume().then(() => { if (Date.now() - asked < 1000) play(); }).catch(() => {});
 }

@@ -11,7 +11,9 @@ window.TIMING = {
 
   bootTime: 2500,
   loginSuccess: 1800,
-  cdLoading: 20000,            // both the right and wrong CD
+  cdLoading: 20000,            // the right CD
+  cdLoadingWrong: 10000,       // a wrong CD
+  cdStatusEvery: 280,          // how fast the loading messages flash by
   scanLine: 1500,              // each word in the malware scan
   asciiFace: 6500,             // smiley with X eyes
   angryFace: 3000,
@@ -28,6 +30,6 @@ window.TIMING = {
   explosion: 1800,
   finaleFrame: 80,             // speed of the mantis animation
 
-  clockStart: "11:15 PM",      // taskbar clock, for mood only
-  clockMinutes: 60             // real minutes for the clock to reach 11:59 PM
+  clockStart: "December 31, 1999 23:00:00",  // ticks in real time from the first key typed at login
+  clockStop: "December 31, 1999 23:59:59"    // waits here until the finale
 };

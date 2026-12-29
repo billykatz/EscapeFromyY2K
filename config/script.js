@@ -28,7 +28,13 @@ window.SCRIPT = {
     cdRight: "Great job, that looks like the correct CD. Now double-click it to run the software.",
     cdWrong: "Oof, that is not the correct CD. Try again and make it fast."
   },
-  cd: { title: "Reading Disc", reading: "Reading disc in drive D:", icon: "DIAGNOSE.EXE" },
+  cd: { title: "Reading Disc", reading: "Reading disc in drive D:",
+    status: ["Spinning up drive...", "Looking for disc...", "Disc found", "Wiping off fingerprints...", "Reading table of contents...", "Checking disc label...", "Loading CDROM.SYS", "Loading MSCDEX.EXE",
+      "Allocating 640K...", "640K ought to be enough", "Checking for scratches...", "Scratches found: 14", "Buffering...", "Buffering the buffer...", "Reading sector 0x00F1", "Reading sector 0x01A7", "Reading sector 0x02C4",
+      "Skipping bad sector", "Unskipping bad sector", "Verifying checksum...", "Decompressing files...", "Recompressing files...", "Installing fonts...", "Uninstalling fonts...", "Consulting README.TXT", "Ignoring README.TXT",
+      "Dusting laser lens...", "Aligning laser...", "Estimating time remaining...", "Time remaining: 4 days", "Time remaining: 6 seconds", "Defragmenting...", "Refragmenting...", "Asking Gary from IT...", "Gary is at lunch",
+      "Counting staples...", "Checking for year 2000 readiness...", "Skipping year 2000 readiness", "Copying files...", "Reading sector 0x7E57", "Warming up the turbo button...", "Almost there...", "Still almost there..."],
+    icon: "DIAGNOSE.EXE" },
   scan: {
     title: "Malware Detection 2.0",
     good: ["Loading", "Initializing", "Running", "Running", "Running"],

@@ -1,7 +1,13 @@
 // Made by tools/make-answers.py
 window.ANSWERS = {
  "loginPassword": "123ollyOllyOxenFree456",
- "loginKeysToPress": "012ikktIkktIzwbDeww345",
+ "keyboardShift": [
+  "left",
+  "right",
+  "left",
+  "right"
+ ],
+ "loginKeysToPress": "012pkkuPkkuPcrmDtrr345",
  "folderPassword": "!oppisthebest!",
  "folderDecoy": "!thebestisopp!",
  "t9FileName": "36685665",

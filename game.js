@@ -1,7 +1,7 @@
 /* Player station. Text, colors, times, art and answers live in config/. */
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const TEAM = Number(Q.get("team")), SPEED = Number(Q.get("speed")) || 1;
-const T = Object.fromEntries(Object.entries(TIMING).map(([k, v]) => [k, typeof v === "number" && k !== "popupMaxOnScreen" && k !== "popupsPerClose" && k !== "clockMinutes" ? v / SPEED : v]));
+const T = Object.fromEntries(Object.entries(TIMING).map(([k, v]) => [k, typeof v === "number" && k !== "popupMaxOnScreen" && k !== "popupsPerClose" ? v / SPEED : v]));
 const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
@@ -33,14 +33,14 @@ const W = () => innerWidth / scale, H = () => innerHeight / scale;
 const wins = new Map();
 function front(w) {
   document.querySelectorAll(".win").forEach(x => x.classList.toggle("front", x === w));
-  w.style.zIndex = (w.dataset.top ? 6000 : w.classList.contains("popup") ? 3000 : 0) + ++z; tabs();
+  w.style.zIndex = (w.dataset.top || (S.step === 7 && w.dataset.chat) ? 6000 : w.classList.contains("popup") ? 3000 : 0) + ++z; tabs();
 }
 function closeWin(id) { const w = wins.get(id); if (!w) return; wins.delete(id); w.remove(); w.gone?.(); tabs(); }
 function tabs() {
   $("tabs").replaceChildren(...[...wins.values()].filter(w => !w.classList.contains("popup")).map(w => {
     const b = el("button", w.classList.contains("front") ? "on" : "", w.dataset.title); b.onclick = () => front(w); return b; }));
 }
-function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false } = {}) {
+function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false, resize = false } = {}) {
   if (wins.has(id)) { const o = wins.get(id); front(o); return null; }
   const e = el("section", "win " + cls), bar = el("div", "bar"), body = el("div", "body");
   bar.append(el("span", "", title)); e.append(bar, body); e.dataset.title = title; if (top) e.dataset.top = 1;
@@ -54,6 +54,14 @@ function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false 
     bar.onpointermove = m => { e.style.left = (Math.max(0, Math.min(m.clientX, innerWidth)) - dx) / scale + "px"; e.style.top = Math.max(0, Math.min(m.clientY, innerHeight - 60) - dy) / scale + "px"; };
     bar.onpointerup = bar.onpointercancel = () => bar.onpointermove = null;
   });
+  if (resize) {
+    const g = el("div", "grip"); e.append(g); e.classList.add("sized");
+    g.addEventListener("pointerdown", ev => {
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId); const sx = ev.clientX, sy = ev.clientY, sw = e.offsetWidth, sh = e.offsetHeight;
+      g.onpointermove = m => { e.style.width = Math.max(340, Math.min(W() - e.offsetLeft, sw + (m.clientX - sx) / scale)) + "px"; e.style.height = Math.max(260, Math.min(H() - 38 - e.offsetTop, sh + (m.clientY - sy) / scale)) + "px"; };
+      g.onpointerup = g.onpointercancel = () => g.onpointermove = null;
+    });
+  }
   $("windows").append(e); wins.set(id, e); front(e); return body;
 }
 function icon(img, name, open, cls = "") {
@@ -63,7 +71,7 @@ function icon(img, name, open, cls = "") {
 function drawIcons() {
   const list = [icon(IMAGES.fileSystem, "File System", openFileSystem), icon(IMAGES.chat, "Buddy Chat", openBuddies), icon(IMAGES.mine, "Minesweeper", openMines)];
   list[0].id = "fsicon";
-  if (S.step === 2 && S.flags.cd) list.push(icon(IMAGES.cd, X.cd.icon, () => goTo(3), "new"));
+  if (S.step === 2 && S.flags.cd) list.push(icon(IMAGES.cd, X.cd.icon, () => goTo(3), "cd"));
   $("icons").replaceChildren(...list);
 }
 function dialog(id, title, text) {
@@ -95,7 +103,8 @@ function say(who, lines, manual = false) {
   });
 }
 function staplesMenu() {
-  showAsst("staples"); $("btext").textContent = S.flags.cd ? X.staples.cdRight : X.staples.menu;
+  showAsst("staples"); $("btext").textContent = S.flags.cd ? X.staples.cdRight : S.flags.tried ? X.staples.cdWrong : X.staples.menu;
+  if (S.flags.tried) return;   // the questions are only for the first conversation
   $("bopts").replaceChildren(...X.staples.options.map(o => { const b = el("button", "", o.label); b.onclick = () => say("staples", o.lines, true); return b; }));
 }
 
@@ -112,8 +121,9 @@ function buddies() {
 }
 function sign(who, up) { if (on[who] === up) return; on[who] = up; playSound(up ? "door" : "slam"); add(who, "sys", `${NAMES[who]} has signed ${up ? "on" : "off"}.`); buddies(); }
 function openChat(who) {
-  const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: 140, y: 50, w: 450, h: 430, top: S.step === 7 });
+  const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: who === "ceo" ? 140 : 172, y: who === "ceo" ? 14 : 58, w: 600, h: 572, resize: true });
   if (b) {
+    wins.get("chat-" + who).dataset.chat = 1; front(wins.get("chat-" + who));
     const log = el("div", "log in"), form = el("form", "row"), input = el("input"), btn = el("button", "", "Send");
     input.maxLength = 300; input.autocomplete = "off"; input.setAttribute("aria-label", "Message"); form.append(input, btn);
     b.append(log, el("div", "typing"), el("div", "choices"), form);
@@ -186,7 +196,7 @@ function openFileSystem() {
   if (S.step < 5) { playSound("error"); return dialog("busy", "File System", "The File System is being digitized. Please try again later."); }
   if (S.step > 5) return openFolder("File System", FILES_TREE);
   if (!S.ready) return;
-  const b = win("pw", X.denied.title, { w: 400, x: Math.min(610, W() - 410), y: 280 }); playSound("error"); if (!b) return;
+  const b = win("pw", X.denied.title, { w: 400, x: Math.min(790, W() - 410), y: 280 }); playSound("error"); if (!b) return;
   b.classList.add("pad"); const f = el("form", "row"), i = el("input"), e = el("div", "err"); i.autocomplete = "off"; i.maxLength = 40; i.setAttribute("aria-label", "Password"); f.append(i, el("button", "", "OK"));
   b.append(el("div", "", X.denied.text), f, e); i.focus();
   f.onsubmit = ev => {
@@ -198,7 +208,7 @@ function openFileSystem() {
 }
 let folderN = 0;
 function openFolder(name, items) {
-  const b = win("dir-" + name, name, { x: Math.min(600, W() - 640) + folderN % 5 * 30, y: 30 + folderN++ % 5 * 34, w: 500, h: 370 }); if (!b) return;
+  const b = win("dir-" + name, name, { x: Math.min(640, W() - 640) + folderN % 5 * 30, y: 30 + folderN++ % 5 * 34, w: 500, h: 370 }); if (!b) return;
   const g = el("div", "files in"); b.append(g);
   g.append(...items.map(f => { const n = f.name === "SECRET" ? ANSWERS.t9FileName : f.name;
     return icon(f.items ? IMAGES.folder : f.app === "mines" ? IMAGES.mine : f.app ? IMAGES.chat : f.picture != null ? IMAGES.picture : IMAGES.document, n, () => openFile(f, n)); }));
@@ -213,7 +223,7 @@ function openFile(f, n) {
   if (f.text === "SECRET") return S.step === 6 ? goTo(7) : note();
   const b = win("doc-" + n, n + " - Notepad", { w: 480, h: 320, x: Math.min(660, W() - 490) }); if (b) b.append(el("pre", "note in", f.text));
 }
-function note() { const b = win("note", ANSWERS.t9FileName + " - Notepad", { x: 610, y: 50, w: Math.min(400, W() - 630), h: 590 }); if (b) b.append(el("pre", "note in", ANSWERS.t9Code.split(" / ").join("\n").replace(/([.])\n/g, "$1\n\n"))); }
+function note() { const b = win("note", ANSWERS.t9FileName + " - Notepad", { x: Math.min(790, W() - 390), y: 50, w: 380, h: 590 }); if (b) b.append(el("pre", "note in", ANSWERS.t9Code.split(" / ").join("\n").replace(/([.])\n/g, "$1\n\n"))); }
 function openMines() {
   const b = win("mines", "Minesweeper", { w: 300 }); if (!b) return; const N = 9, M = 10, g = el("div", "mines"), msg = el("div"), re = el("button", "", "New game");
   msg.style.textAlign = "center"; re.style.margin = "4px auto 8px"; b.append(msg, g, re); let bombs, over, left;
@@ -227,7 +237,7 @@ function openMines() {
 
 /* ---------- login with the shifted keyboard ---------- */
 const ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
-function shifted(ch) { const r = ROWS.find(r => r.includes(ch.toLowerCase())); if (!r) return null; const k = r[(r.indexOf(ch.toLowerCase()) + 1) % r.length]; return ch === ch.toLowerCase() ? k : k.toUpperCase(); }
+function shifted(ch) { const n = ROWS.findIndex(r => r.includes(ch.toLowerCase())); if (n < 0) return null; const r = ROWS[n], k = r[(r.indexOf(ch.toLowerCase()) + (ANSWERS.keyboardShift[n] === "left" ? 1 : r.length - 1)) % r.length]; return ch === ch.toLowerCase() ? k : k.toUpperCase(); }
 function login() {
   const b = win("login", X.login.title, { w: 460, close: false, y: 170 }); b.classList.add("pad");
   const h = el("div", "", X.company); h.style.cssText = "font:bold 26px var(--chatFont)";
@@ -235,7 +245,7 @@ function login() {
   const f = el("form", "row"), i = el("input"), eye = el("button", "", "👁"), msg = el("div", "err"); eye.type = "button"; eye.setAttribute("aria-label", "Show password"); i.setAttribute("aria-label", "Password");
   i.autocomplete = "off"; i.spellcheck = false; i.style.webkitTextSecurity = "disc"; i.onpaste = i.ondrop = e => e.preventDefault();
   eye.onclick = () => { const hid = i.style.webkitTextSecurity === "disc"; i.style.webkitTextSecurity = hid ? "none" : "disc"; eye.classList.toggle("on", hid); i.focus(); };
-  i.onkeydown = e => { if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return; const c = shifted(e.key); if (!c) return; e.preventDefault(); i.setRangeText(c, i.selectionStart, i.selectionEnd, "end"); };
+  i.onkeydown = e => { if (!S.began && e.key.length === 1) { S.began = Date.now(); save(); } if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return; const c = shifted(e.key); if (!c) return; e.preventDefault(); i.setRangeText(c, i.selectionStart, i.selectionEnd, "end"); };
   f.append(i, eye, el("button", "", "Log in")); b.append(h, el("div", "", "User name"), u, el("div", "", "Password"), f, msg); i.focus();
   f.onsubmit = async e => {
     e.preventDefault(); const t = i.value.trim(); if (!t || i.disabled) return; S.attempt = t; save();
@@ -246,11 +256,13 @@ function login() {
 
 /* ---------- CD drive ---------- */
 async function loadCD(right) {
-  if (S.flags.loading) return; S.flags.loading = true; idle = null; hideAsst(); sayQ = Promise.resolve(); epoch++;
+  if (S.flags.loading) return; S.flags.loading = S.flags.tried = true; idle = null; hideAsst(); sayQ = Promise.resolve(); epoch++;
   const b = win("cd", X.cd.title, { w: 420, close: false }); b.classList.add("pad"); const i = el("img", "spin"), p = el("div", "prog in"), pct = el("div"); i.src = IMAGES.cd; i.alt = "";
-  for (let n = 0; n < 20; n++) p.append(el("i")); b.append(i, el("div", "", X.cd.reading), p, pct); playSound("cd");
-  for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(T.cdLoading / 20); p.children[n].style.visibility = "visible"; if (n % 6 === 5) playSound("cd"); }
-  closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
+  for (let n = 0; n < 20; n++) p.append(el("i")); const stat = el("div", "cdstat"); b.append(i, el("div", "", X.cd.reading), p, pct, stat); playSound("cd");
+  const total = right ? T.cdLoading : T.cdLoadingWrong, e = epoch, mix = [...X.cd.status].sort(() => Math.random() - 0.5); let m = 0;
+  const flash = setInterval(() => { if (e !== epoch) return clearInterval(flash); stat.textContent = mix[m++ % mix.length]; }, T.cdStatusEvery); stat.textContent = mix[m++];
+  for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(total / 20); p.children[n].style.visibility = "visible"; if (n % 6 === 5) playSound("cd"); }
+  clearInterval(flash); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
 }
 
 /* ---------- the steps ---------- */
@@ -299,10 +311,12 @@ function goTo(n, resume = false) {
   if (!resume) S.base = copy(S.logs); else if (!S.ready) S.logs = copy(S.base);
   if (!resume || !S.ready) { S.ready = false; S.flags = {}; } S.flags.loading = false; const ready = resume && S.ready; S.step = n;
   if (!resume) S.attempt = "";
-  for (const k of [...wins.keys()]) if (!(n === 8 && !resume && k.startsWith("pop"))) closeWin(k);
+  // chats and the buddy list stay open from step to step
+  for (const [k, w] of [...wins]) { if (n > 1 && (k.startsWith("chat-") || k === "buddies")) w.style.zIndex = ++z; else if (!(n === 8 && !resume && k.startsWith("pop"))) closeWin(k); }
+  drawChoices(); Object.keys(NAMES).forEach(who => typing(who, false));
   $("fx").replaceChildren(); $("full").hidden = true; hideAsst(); screenEl.classList.remove("glitch"); folderN = 0;
   on = { ceo: false, hunter: n > 4 || (n === 4 && ready) };
-  $("icons").hidden = $("task").hidden = n === 1; drawIcons(); tray(); save(); STEPS[n](ready);
+  $("icons").hidden = $("task").hidden = n === 1; drawIcons(); tray(); buddies(); save(); STEPS[n](ready);
 }
 
 /* ---------- finale: the mantis picture is turned into ASCII, frame by frame ---------- */
@@ -352,10 +366,13 @@ async function party() {
 }
 
 /* ---------- taskbar ---------- */
+function now() {
+  if (S.step === FINALE) return new Date("January 1, 2000 00:00:00");
+  return new Date(Math.min(+new Date(T.clockStart) + (S.began ? Date.now() - S.began : 0), +new Date(T.clockStop)));
+}
 function tray() {
   $("net").textContent = S.step > 5 || (S.step === 5 && (S.ready || S.flags.net)) ? "✕ Offline" : "● Online";
-  const s = new Date("1999-12-31 " + T.clockStart), end = new Date("1999-12-31 23:59"), p = S.began ? Math.min(1, (Date.now() - S.began) / (T.clockMinutes * 60000)) : 0;
-  $("clock").textContent = S.step === FINALE ? "12:00 AM" : new Date(+s + p * (end - s)).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  $("clock").textContent = now().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
 
 /* ---------- runner commands ---------- */
@@ -383,7 +400,7 @@ const commands = {
   reset: () => { S = blank(); localStorage.removeItem(SAVE); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
-function report() { if (ME) send("state", { team: TEAM, step: S.step, ready: S.ready, powered, attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: $("clock").textContent, tail: S.tail }); }
+function report() { if (ME) send("state", { team: TEAM, step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), tail: S.tail }); }
 const send = connectRoom((type, d, id) => {
   if (!ME) return; if (type === "hello") return report();
   if (type !== "cmd" || (d.team && d.team !== TEAM)) return;
@@ -404,5 +421,5 @@ if (!ME) {
   document.title = `OPP Workstation ${TEAM}`;
   const b = $("boot"); b.innerHTML = `OPP-BIOS v2.0  (C) 1994 Olly &amp; Porter Press\n\nWorkstation ${TEAM}\nMemory test ... 64 MB OK\nYear 2000 test ... <b>SKIPPED</b>\n\n<b>Click to start</b>`;
   const go = () => { if (powered) return; powered = true; initAudio(); document.documentElement.requestFullscreen?.().catch(() => {}); b.append("\n\nStarting OPP Desktop..."); setTimeout(() => { b.hidden = true; goTo(S.step, true); }, T.bootTime); };
-  b.onclick = go; setInterval(report, 3000); setInterval(tray, 5000); drawIcons(); tray();
+  b.onclick = go; setInterval(report, 3000); setInterval(tray, 250); drawIcons(); tray();
 }

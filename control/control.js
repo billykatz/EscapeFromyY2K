@@ -51,7 +51,7 @@ $("allbtns").append(
 $("call").append(...X.runner.call.map(p => el("p", "", p)));
 function status() {
   $("relay").textContent = relay ? "Online" : "Offline, retrying";
-  for (const [n, t] of Object.entries(teams)) { const l = live(t); t.link.className = l && t.state.powered ? "on" : "off"; t.link.textContent = !l ? "Not connected" : !t.state.powered ? "Click its start screen" : t.state.clock; t.tab.textContent = `Team ${n}${l ? ": " + t.state.step : ""}`; }
+  for (const [n, t] of Object.entries(teams)) { const l = live(t); t.link.className = l && t.state.powered && t.state.sound ? "on" : "off"; t.link.textContent = !l ? "Not connected" : !t.state.powered ? "Click its start screen" : !t.state.sound ? "Sound is off: click its screen" : t.state.clock; t.tab.textContent = `Team ${n}${l ? ": " + t.state.step : ""}`; }
 }
 const send = connectRoom((type, d) => {
   const t = teams[d.team]; if (!t) return;

@@ -24,7 +24,6 @@ input{padding:7px;outline:none;min-width:0}
 .icon{all:unset;width:122px;text-align:center;color:var(--desktopText);cursor:pointer;padding:4px;overflow-wrap:anywhere}
 .icon img{display:block;margin:0 auto 4px;width:48px;height:48px;object-fit:contain;pointer-events:none}
 .icon:focus span{background:var(--selection);color:#fff;outline:1px dotted #fff}
-.icon.new img{animation:bob .8s infinite alternate}@keyframes bob{to{transform:translateY(-6px)}}
 #task{position:absolute;left:0;right:0;bottom:0;height:38px;display:flex;gap:5px;padding:3px;z-index:9000}
 #start{padding:4px 12px;border:2px solid;border-color:#fff #404040 #404040 #fff}
 #tabs{flex:1;display:flex;gap:4px;min-width:0}#tabs button{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -45,6 +44,9 @@ input{padding:7px;outline:none;min-width:0}
 #asst.bug #bubble:after{border-color:var(--bugText)}
 #bimg.morph{animation:morph .16s steps(2) infinite}@keyframes morph{0%{transform:scale(1.15,.8) skewX(14deg);filter:hue-rotate(120deg)}50%{transform:scale(.8,1.2) skewX(-14deg);filter:contrast(2)}}
 #bimg.angry{animation:shake .18s infinite alternate}@keyframes shake{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+.grip{position:absolute;right:0;bottom:0;width:22px;height:18px;z-index:2;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,#808080 3px 4px,#fff 4px 5px)}
+.sized{padding-bottom:16px}
+.cdstat{font-family:var(--asciiFont);height:22px;overflow:hidden;white-space:nowrap}
 .prog{height:28px;padding:2px;display:flex;gap:2px;flex:none}.prog i{flex:1;background:var(--titleBar);visibility:hidden}
 .spin{width:84px;height:84px;align-self:center;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .scan{background:#000;color:#0f0;font:20px/1.6 var(--asciiFont);flex:1;padding:16px;overflow:hidden}.scan .evil{color:#f33}
