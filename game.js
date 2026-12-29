@@ -147,11 +147,18 @@ function im(who, lines) {
   });
 }
 function drawChoices() {
-  const box = wins.get("chat-ceo")?.querySelector(".choices"); if (!box) return;
-  box.replaceChildren(...(choices || []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); answerCeo(o); }; return b; }));
+  for (const who of Object.keys(NAMES)) {
+    const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null;
+    w.querySelector(".choices").replaceChildren(...(mine ? mine.options : []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); playerSays(who, o.say); mine.pick(o); }; return b; }));
+    w.querySelector(".log").scrollTop = 1e9;
+  }
 }
-async function answerCeo(o) {
-  S.flags.answered = true; playerSays("ceo", o.say); await im("ceo", o.reply); await wait(T.chatGap * 3); sign("ceo", false); await wait(T.chatGap * 2); goTo(4);
+// Shows reply buttons in a chat and waits for the team to click one
+const ask = (who, options) => new Promise(pick => { choices = { who, pick, options: options.map(o => typeof o === "string" ? { say: o } : o) }; openChat(who); drawChoices(); });
+async function converse(who, items) {
+  let lines = []; const flush = async () => { if (lines.length) await im(who, lines); lines = []; };
+  for (const i of items) { if (typeof i === "string") lines.push(i); else { await flush(); await ask(who, i.options); } }
+  await flush();
 }
 function playerSays(who, t) {
   add(who, "me", t); playSound("sent");
@@ -280,9 +287,10 @@ const STEPS = {
       showAsst("staples"); $("btext").textContent = "..."; await wait(700 / SPEED); $("bimg").className = "morph"; playSound("glitch"); await wait(T.transform / 2); $("bimg").src = IMAGES.bug; await wait(T.transform / 2);
       await say("bug", X.bugReveal); openBuddies(); done(); await im("ceo", X.ceo.hello);
     } else { openBuddies(); if (S.flags.answered) return goTo(4); if (!S.logs.ceo.some(m => m.k === "ceo")) await im("ceo", X.ceo.hello); on.ceo = true; buddies(); openChat("ceo"); }
-    choices = X.ceo.options; drawChoices();
+    const o = await ask("ceo", X.ceo.options); S.flags.answered = true; save();
+    await im("ceo", o.reply); await wait(T.chatGap * 3); sign("ceo", false); await wait(T.chatGap * 2); goTo(4);
   },
-  async 4(resume) { openBuddies(); if (resume) return chats(); await im("hunter", X.hunter.registers); done(); },
+  async 4(resume) { openBuddies(); if (resume) return chats(); await converse("hunter", X.hunter.registers); done(); },
   async 5(resume) {
     openBuddies(); if (resume) return chats();
     await im("hunter", X.hunter.registersRight); playSound("hangup"); dialog("net", X.disconnected.title, X.disconnected.text); S.flags.net = true; tray(); await wait(T.disconnect);

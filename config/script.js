@@ -55,10 +55,16 @@ window.SCRIPT = {
   },
   hunter: {
     name: "l337BugHun73r",
+    // { options: [...] } pauses the chat until the team clicks one of the replies
     registers: [
       "Hey, my system just picked up the Y2K bug on your computer...",
       "**Sigh** its ok, it isnt too late to stop it but ill need your help",
       "You'll need to air gap your computer by disconnecting from the world wide web",
+      { options: ["What's an air gap?"] },
+      "Air gap means to contain the bug to your computer only.",
+      { options: ["Ahhh ok?", "Ok how?"] },
+      "Well you need to find the internal networking chip, it should be by the mainframe computer.",
+      { options: ["ok we got it."] },
       "Don't worry I'll still be able to chat with you cause I'm jacked into OPP's INTRAnet but you'll be cut off from the internet.",
       "Leave the real wifi alone tho, this is a job for the circuit board",
       "You need to tell me the order of your registers so I can reverse engineer their memory address",
@@ -128,7 +134,7 @@ window.SCRIPT = {
     1: "They have the envelope. The password is right but the keyboard types the wrong letters.",
     2: "Wait for them to put a CD in the computer, then press Right CD or Wrong CD. Their CD is {cd}.",
     3: "Plays by itself. They double-click the CD, then answer the CEO.",
-    4: "They type the register order into chat: {registers}. Press Shock if they touch the wires.",
+    4: "They click through the hunter's questions and find the networking chip by the mainframe computer. Then they type the register order into chat: {registers}. Press Shock if they touch the wires.",
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
     7: "They yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
