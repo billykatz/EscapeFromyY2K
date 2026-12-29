@@ -309,7 +309,7 @@ function openMines() {
   const open = i => { const q = g.children[i]; if (over || q.classList.contains("open") || q.textContent === "⚑") return;
     if (!bombs) { bombs = new Set(); while (bombs.size < M) { const k = Math.random() * N * N | 0; if (k !== i) bombs.add(k); } }
     if (bombs.has(i)) { over = true; bombs.forEach(k => g.children[k].textContent = "✹"); msg.textContent = "Boom."; return playSound("error"); }
-    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; msg.textContent = "You win! The bug remains."; if (hinting()) im("hunter", X.hunter.mines).then(() => openChat("hunter")); } };
+    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; msg.textContent = "You win!"; dialog("mineswon", X.minesWon.title, X.minesWon.text); } };
   (re.onclick = () => { bombs = null; over = false; left = N * N - M; msg.textContent = "Right-click to flag"; g.replaceChildren(...Array.from({ length: N * N }, (_, i) => { const q = el("button"); q.onclick = () => open(i); q.oncontextmenu = e => { e.preventDefault(); if (!over && !q.classList.contains("open")) q.textContent = q.textContent ? "" : "⚑"; }; return q; })); })();
 }
 

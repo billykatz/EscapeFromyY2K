@@ -89,7 +89,6 @@ window.SCRIPT = {
       "Look for breadcrumbs that it left- usually bugs leave their fingerprints everywhere"],
     pictures: ["umm wtf is that??", "Are you looking at bug porn?", "What kind of exterminators are you?"],   // one for each new picture they open
     picturesAfter: ["can we get back on track here?"],                                                       // 15 seconds after the last one
-    mines: ["nice, you beat Minesweeper. Now can you beat the actual bug? I can give you a hint if you need one"],
     popups: [
       "Quick you need to clear all those pop ups",
       { options: ["How?"] },
@@ -120,6 +119,7 @@ window.SCRIPT = {
     "The shadows betray you because they belong to me!"
   ],
   denied: { title: "Access Denied", text: "This File System is protected. Enter password:" },
+  minesWon: { title: "Congratulations!", text: "Congratulations, you won! But its called mine sweeper, not bug sweeper. Nothing to find here." },
   wrongBox: ["Ummm wrong box?"],   // they typed the File System password into a chat
   bugDenied: ["nah nah nah, you didnt say the magic word. Later dweebs!"],
   bugWrong: ["nuh uh uh, you didnt say the magic word! nuh uh uh, you didnt say the magic word! nuh uh uh, you didnt say the magic word!"],
