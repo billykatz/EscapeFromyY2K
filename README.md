@@ -1,11 +1,29 @@
 # Escape From Y2K
 
-Proof of concept for a New Year's Eve escape room.
+A New Year's Eve escape room for four teams on four computers, plus one game runner.
 
-- `index.html`: the player desktop, shown on the projector
-- `control/`: the game runner's phone page
-- `net.js`: passes messages between the two through Supabase Realtime
-- `sounds.js`: all sound effects; add your own files in `FILES`
+| Page | Address |
+|---|---|
+| Player stations | `?team=1`, `?team=2`, `?team=3`, `?team=4` |
+| Game runner | `control/` |
 
-Change the game length with `START_MINUTES` in `index.html`.
-Add `?room=test` to both addresses to use a separate channel for testing.
+Useful extras: `?room=test` uses a separate channel for rehearsals, and `?speed=10` runs a station 10x faster.
+Use the same `room` on every page.
+
+## Changing things
+| File | What it holds |
+|---|---|
+| `config/theme.js` | Colors and fonts |
+| `config/timing.js` | Animation, typing and message timing |
+| `config/script.js` | All dialogue, hints and runner notes |
+| `config/files.js` | What is inside the File System |
+| `config/assets.js` | Which image and sound files to use |
+| `config/ascii.js` | ASCII faces |
+| `config/answers.js` | Puzzle answers, made by `tools/make-answers.py` |
+
+To swap art, put your file in `images/` and change its name in `config/assets.js`.
+If answers change, open `print/index.html` and print new prop sheets.
+
+## If the internet drops
+Hold Ctrl+Alt (Ctrl+Option on a Mac) on a station and press:
+N next step, B back a step, R right CD, W wrong CD, S shock, A again, L louder, C popups cleared, M mantis summoned, F finale.

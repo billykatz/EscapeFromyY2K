@@ -1,14 +1,16 @@
-// Shared by the player page and the phone page.
+// Shared by the player pages and the runner page.
 // Messages go through Supabase, and also directly between tabs in the same browser
 // (so the game can still be tested or run with no internet).
 const SUPABASE_URL = "https://xmvowgpzifkcgogsntze.supabase.co";
 const SUPABASE_KEY = "sb_publishable_upWbRwWvKd-_I4YF1jU--A_2qkSHBed"; // public key, safe to publish
 const ROOM = new URLSearchParams(location.search).get("room") || "nye-game";
 
-function connectRoom(onMessage, onStatus) {
+// onRepeat(id) is called when an already handled message arrives again.
+function connectRoom(onMessage, onStatus, onRepeat = () => {}) {
   const seen = new Set();
   const receive = m => {
-    if (!m || !m.id || seen.has(m.id)) return;
+    if (!m || !m.id) return;
+    if (seen.has(m.id)) return onRepeat(m.id);
     seen.add(m.id);
     onMessage(m.type, m.data || {}, m.id);
   };
@@ -43,8 +45,8 @@ function connectRoom(onMessage, onStatus) {
     if (!document.hidden && !joined) join(); // phone was unlocked
   });
 
-  return function send(type, data = {}) {
-    const m = { id: Math.random().toString(36).slice(2) + Date.now(), type, data };
+  return function send(type, data = {}, id = Math.random().toString(36).slice(2) + Date.now()) {
+    const m = { id, type, data };
     seen.add(m.id);
     if (local) local.postMessage(m);
     if (joined) channel.send({ type: "broadcast", event: "msg", payload: m });
