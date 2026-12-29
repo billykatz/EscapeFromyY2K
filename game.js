@@ -547,8 +547,8 @@ if (!ME) {
   $("boot").textContent = "OPP WORKSTATION SETUP\n\nWhich team uses this computer?\n";
   $("boot").append(...ANSWERS.teams.map(t => { const a = el("a", "", `Team ${t.team} (${t.color})`), q = new URLSearchParams(location.search); q.set("team", t.team); a.href = "?" + q; return a; }));
 } else {
-  document.title = `OPP Workstation ${TEAM}`;
-  const b = $("boot"); b.innerHTML = `OPP-BIOS v2.0  (C) 1994 Olly &amp; Porter Press\n\nWorkstation ${TEAM}\nMemory test ... 64 MB OK\nYear 2000 test ... <b>SKIPPED</b>\n\n<b>Click to start</b>`;
+  document.title = `OPP Workstation ${ME.color}`;
+  const b = $("boot"); b.innerHTML = `OPP-BIOS v2.0  (C) 1994 Olly &amp; Porter Press\n\nWorkstation ${ME.color}\nMemory test ... 64 MB OK\nYear 2000 test ... <b>SKIPPED</b>\n\n<b>Click to start</b>`;
   const go = () => { if (powered) return; powered = true; initAudio(); document.documentElement.requestFullscreen?.().catch(() => {}); b.append("\n\nStarting OPP Desktop..."); setTimeout(() => { b.hidden = true; goTo(S.step, true); }, T.bootTime); };
   b.onclick = go; setInterval(report, 3000); setInterval(tray, 250); drawIcons(); tray();
 }
