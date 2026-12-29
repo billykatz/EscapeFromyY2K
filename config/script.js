@@ -6,8 +6,8 @@ window.SCRIPT = {
   teams: {
     1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!" },
     2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis" },
-    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the head, eat the head, eat the head" },
-    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff)" }
+    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy" },
+    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)" }
   },
   login: {
     title: "OPP Data Warehouse", user: "exterminator{team}",   // or the team name, once the runner enters one
