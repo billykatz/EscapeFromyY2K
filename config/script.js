@@ -2,7 +2,8 @@
 window.SCRIPT = {
   company: "Olly & Porter Press",
   short: "OPP",
-  playerName: "Exterminators",
+  playerName: "Exterminators",   // chat name until the runner enters a team name
+  leet: { a: "4", e: "3", i: "1", o: "0", s: "5", t: "7" },   // "Bug Busters" becomes "BugBu573r5"
   teams: {
     1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!" },
     2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis" },
@@ -49,10 +50,11 @@ window.SCRIPT = {
   scan: {
     title: "Malware Detection 2.0",
     good: ["Loading", "Initializing", "Running", "Running", "Running"],
-    evil: ["Maniacally Laughing", "Goading", "Bloating", "Gloating"]
+    evil: ["Maniacally Laughing", "Goading", "Bloating", "Gloating"],
+    cancel: "Cancel"   // does nothing
   },
   bugReveal: [
-    "Muahahaha, thanks for that you suckers. I needed one more company computer to be infected and you just helped.",
+    "Muahahaha, thanks for that you suckers. I needed one more company computer to be infected and you just did it for me.",
     "Now I can carry out my plan to infect all digitized training material with instructions that will give me access to their systems.",
     "Muahaha, before long my offspring will rule this planet!!!!"
   ],
@@ -75,12 +77,15 @@ window.SCRIPT = {
       "Air gap means to contain the bug to your computer only.",
       { options: ["Ahhh ok?", "Ok how?"] },
       "Well you need to find the internal networking chip, it should be by the mainframe computer.",
+      { options: ["What does it look like?"] },
+      "It should be a brown panel with a bunch of red wires on it",
       { options: ["ok we got it."] },
       "You need to tell me the order of your registers so I can reverse engineer their memory address",
       "On the circuit board you will find the numbers 1, 2, 3, and 4. And the letters A, B, C, and D. Without touching the wires tell me which letters go with 1, 2, 3, 4 by typing them in the respective order into this chat.",
       "Do it quickly! The bug is trying to escape."
     ],
     registersWrong: ["... I'm still able to get a ping from the outside network, those weren't the right combinations. Try again."],
+    confused: ["im not sure what that means"],   // they typed something that is not an answer
     shock: ["I told you not to touch the wires- careful you might blow the whole circuit if you do that again."],
     registersRight: ["excellent, the addresses are now self referential which means you can still access the OPP intranet but your machine is air gapped. Great job!"],
     escaped: ["This bug has a serious complex.", "But great job", "it looks like it escaped into the File System go after it!"],
@@ -88,14 +93,22 @@ window.SCRIPT = {
     unlocked: ["grats! Ok now go in there and find something that can help us destroy this bug!",
       "Look for breadcrumbs that it left- usually bugs leave their fingerprints everywhere"],
     pictures: ["umm wtf is that??", "Are you looking at bug porn?", "What kind of exterminators are you?"],   // one for each new picture they open
-    picturesAfter: ["can we get back on track here?"],                                                       // 15 seconds after the last one
-    popups: [
-      "Quick you need to clear all those pop ups",
-      { options: ["How?"] },
+    picturesAfter: ["can we get back on track here?"],                                                       // 5 seconds after the last one
+    popups: ["Quick you need to clear all those pop ups"],
+    popupsHow: "How?",
+    popupsAsked: [      // they pressed "How?"
       "Ummm try closing them? Or moving them?",
       { options: ["Its not working"] },
-      "Ahhh, well then we need to invoke the verbal fail safe code",
-      "Everyone yell \"{phrase}\""
+      "Ahhh, well then we need to invoke the verbal fail safe code"
+    ],
+    popupsIgnored: [    // they kept closing and moving windows instead
+      "Closing them and moving them won't work",
+      "We need to invoke the verbal fail safe code"
+    ],
+    popupsCode: [       // both ways end here
+      { options: ["What is that?"] },
+      "Everyone on your team needs to say the code loud and proud",
+      "Say \"{phrase}\""
     ],
     again: ["Again, everyone with gusto!"],
     louder: ["One more time. EVEN LOUDER!!!!"],
@@ -132,7 +145,8 @@ window.SCRIPT = {
     "I CAN WITHSTAND NUCLEAR WINTER",
     "YOU WILL BOW BEFORE ME AND MY BRETHREN ONCE WE RISE UP"
   ],
-  finale: { end: ["THE Y2K BUG", "IS DEAD!", "HAPPY NEW", "YEAR 2000"], crunch: "CRUNCH!", burp: "*burp*" },
+  bugMantis: ["Damn you", "You just HAD to get in my way", "You think a pesky little PRAYING MANTIS can stop me"],   // after they summon the mantis
+  finale: { end: ["THE Y2K BUG", "IS DEAD!", "HAPPY NEW", "YEAR 2000"], crunch: "CRUNCH!", burp: "*burp*", replay: "Replay animation" },
 
   // Hints by step, easiest first. Players can ask for the ones in steps 2, 4, 5, 6 and 8 (three each).
   // The runner page has buttons for all of them. "from" is hunter, ceo, bug or staples. {first} is the letter that goes with 1.
@@ -167,7 +181,7 @@ window.SCRIPT = {
     4: "They click through the hunter's questions and find the networking chip by the mainframe computer. Then they type the register order into chat: {registers}. Press Shock if they touch the wires.",
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
-    7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
+    7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They press How? (or get told that closing windows won't work), click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
     8: "T9 message, screwdriver, envelope, map, box. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
     9: "Done. They can ask the hunter questions and see their score while they wait. Start the finale when all four teams are here.",
     10: "Finale is playing. Happy New Year!"

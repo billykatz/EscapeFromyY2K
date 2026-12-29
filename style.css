@@ -48,6 +48,7 @@ input{padding:7px;outline:none;min-width:0}
 #asst.bug #bubble{background:var(--bugBubble);color:var(--bugText);border-color:var(--bugText);font-family:var(--asciiFont);font-weight:bold}
 #asst.bug #bubble:after{border-color:var(--bugText)}
 #bimg.morph{animation:morph .16s steps(2) infinite}@keyframes morph{0%{transform:scale(1.15,.8) skewX(14deg);filter:hue-rotate(120deg)}50%{transform:scale(.8,1.2) skewX(-14deg);filter:contrast(2)}}
+#bimg.leave{animation:leave 1s ease-in forwards}@keyframes leave{to{transform:translateY(260px)}}
 #bimg.angry{animation:shake .18s infinite alternate}@keyframes shake{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
 .grip{position:absolute;right:0;bottom:0;width:22px;height:18px;z-index:2;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,#808080 3px 4px,#fff 4px 5px)}
 .sized{padding-bottom:16px}
@@ -62,6 +63,9 @@ input{padding:7px;outline:none;min-width:0}
 .mines{display:grid;grid-template-columns:repeat(9,30px);margin:8px auto}.mines button{width:30px;height:30px;padding:0;font-weight:bold}.mines .open{border:1px solid #999;background:#d4d4d4}
 .popup>.bar{background:var(--popupTitle)!important}
 #full{position:absolute;inset:0;margin:0;z-index:9400;background:var(--asciiBackground);color:var(--asciiText);font:bold 28px/1 var(--asciiFont);display:grid;place-content:center;white-space:pre;overflow:hidden}
+#replay{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:9500;padding:9px 22px}
+.runner{position:absolute;left:0;bottom:42px}.runner img{display:block;height:100%;transform-origin:50% 100%;animation:scurry .16s linear infinite alternate}
+@keyframes scurry{from{transform:scaleX(var(--flip)) rotate(-5deg)}to{transform:scaleX(var(--flip)) translateY(-9px) rotate(6deg)}}
 #fx{position:absolute;inset:0;z-index:9300;pointer-events:none;overflow:hidden}
 .bomb{position:absolute;left:50%;top:0;height:170px;margin-left:-68px;animation:drop linear forwards}@keyframes drop{from{transform:translateY(-190px) rotate(-20deg)}to{transform:translateY(310px) rotate(20deg)}}
 .boom{position:absolute;left:50%;top:55%;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(#fff 15%,#ffe45c 35%,#ff8c1a 60%,#c1121f);animation:boom ease-out forwards}@keyframes boom{60%{transform:scale(34);opacity:1}to{transform:scale(38);opacity:0}}

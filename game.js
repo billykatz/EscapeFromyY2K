@@ -1,7 +1,7 @@
 /* Player station. Text, colors, times, art and answers live in config/. */
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const TEAM = Number(Q.get("team")), SPEED = Number(Q.get("speed")) || 1;
-const T = Object.fromEntries(Object.entries(TIMING).map(([k, v]) => [k, typeof v === "number" && k !== "popupMaxOnScreen" && k !== "popupsPerClose" ? v / SPEED : v]));
+const T = Object.fromEntries(Object.entries(TIMING).map(([k, v]) => [k, typeof v === "number" && k !== "popupMaxOnScreen" && k !== "popupsPerClose" && k !== "popupTries" ? v / SPEED : v]));
 const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
@@ -11,7 +11,7 @@ const el = (tag, cls = "", text = "") => { const e = document.createElement(tag)
 const copy = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- saved progress ---------- */
-const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [], hints: {}, times: {}, stepAt: 0, pics: [] });
+const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [], hints: {}, times: {}, stepAt: 0, pics: [], name: "" });
 let S = blank(), powered = false;
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch {}
 let reportT;
@@ -33,8 +33,8 @@ const W = () => innerWidth / scale, H = () => innerHeight / scale;
 const wins = new Map();
 function front(w) {
   document.querySelectorAll(".win").forEach(x => x.classList.toggle("front", x === w));
-  // in the popup step the chat shares a layer with the popups, so whichever came last is on top
-  w.style.zIndex = (w.dataset.top ? 6000 : w.classList.contains("popup") || (S.step === 7 && w.dataset.chat) ? 3000 : 0) + ++z; tabs();
+  // in the popup step the chat shares a layer with the popups, so whichever came last is on top. Once calm, the chat stays above them
+  w.style.zIndex = (w.dataset.top ? 6000 : S.step === 7 && w.dataset.chat && calm ? 5000 : w.classList.contains("popup") || (S.step === 7 && w.dataset.chat) ? 3000 : 0) + ++z; tabs();
 }
 function closeWin(id) { const w = wins.get(id); if (!w) return; wins.delete(id); w.remove(); w.gone?.(); tabs(); }
 let tabsNow = "";
@@ -44,9 +44,12 @@ function tabs() {
   $("tabs").replaceChildren(...list.map(w => {
     const b = el("button", w.classList.contains("front") ? "on" : "", w.dataset.title); b.onclick = () => front(w); return b; }));
 }
+// While "How?" is on offer, Hunter steps in if they keep closing and moving windows instead
+let calm = false, tries = 0, stepIn = null;
+function tried() { if (stepIn && ++tries >= T.popupTries) stepIn(); }
 // During the popup flood nothing can be moved out of the way: windows slide back when let go
 function snapBack(e, was) {
-  if (S.step !== 7) return; e.style.transition = "left .25s, top .25s, width .25s, height .25s"; Object.assign(e.style, was); setTimeout(() => e.style.transition = "", 300);
+  if (S.step !== 7) return; if (e.style.left !== was.left || e.style.top !== was.top) tried(); e.style.transition = "left .25s, top .25s, width .25s, height .25s"; Object.assign(e.style, was); setTimeout(() => e.style.transition = "", 300);
 }
 const place = e => ({ left: e.style.left, top: e.style.top, width: e.style.width, height: e.style.height });
 function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false, resize = false } = {}) {
@@ -139,13 +142,14 @@ function askHint(give) {
 let idle = null, talking = false, skip = () => {};
 $("bubble").onclick = e => { if (!e.target.closest("button")) skip(); };
 function showAsst(who) {
-  const bug = who !== "staples"; $("asst").hidden = false; $("asst").classList.toggle("bug", bug);
-  $("bimg").src = IMAGES[who]; $("bimg").className = who === "bugAngry" ? "angry" : ""; $("bopts").replaceChildren();
+  const bug = who !== "staples"; $("asst").hidden = $("bubble").hidden = false; $("asst").classList.toggle("bug", bug);
+  $("bimg").src = IMAGES[who]; $("bimg").style.animationDuration = ""; $("bimg").className = who === "bugAngry" ? "angry" : ""; $("bopts").replaceChildren();
   // hints they paid for stay in the bubble until the right CD is in
   const paid = !bug && S.step === 2 && !S.flags.cd ? X.hints[2].slice(0, S.hints[2] || 0) : [];
   $("bhints").replaceChildren(...paid.map((h, i) => { const d = el("div"); d.append(el("b", "", hintText(X.hint.label, i + 1) + " "), fill(h.text)); return d; }));
 }
 const hideAsst = () => { $("asst").hidden = true; };
+async function slideOut() { $("bubble").hidden = true; $("bimg").style.animationDuration = T.bugSlideOut + "ms"; $("bimg").className = "leave"; await wait(T.bugSlideOut); hideAsst(); }
 function say(who, lines, manual = false) {
   return sayQ = sayQ.then(async () => {
     talking = true; showAsst(who);
@@ -172,6 +176,11 @@ function staplesMenu() {
 }
 
 /* ---------- chat ---------- */
+// The team's name as an AIM screen name: words joined together, with leet speak numbers
+function aim() {
+  const joined = S.name.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join("");
+  return [...joined].map(c => X.leet[c.toLowerCase()] ?? c).join("") || X.playerName;
+}
 let on = { ceo: false, hunter: false }, choices = null;
 function openBuddies() {
   const b = win("buddies", "Buddy List", { x: W() - 250, y: 14, w: 236, h: 240 }); if (b) { b.append(el("div", "buddy in")); buddies(); }
@@ -190,14 +199,14 @@ function openChat(who) {
     const log = el("div", "log in"), form = el("form", "row"), input = el("input"), btn = el("button", "", "Send");
     input.maxLength = 300; input.autocomplete = "off"; input.setAttribute("aria-label", "Message"); form.append(input, btn);
     b.append(log, el("div", "typing"), el("div", "choices"), form);
-    form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ""; playerSays(who, t); };
+    form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ""; playerSays(who, t, true); };
     S.logs[who].forEach(m => draw(who, m)); drawChoices();
   }
   if (!powered) return; const input = wins.get("chat-" + who).querySelector("input"); if (!document.activeElement?.matches("input, .field")) input.focus();
 }
 function draw(who, m) {
   const log = wins.get("chat-" + who)?.querySelector(".log"); if (!log) return; const d = el("div");
-  if (m.k === "sys") d.append(el("i", "", m.t)); else d.append(el("b", m.k === "me" ? "me" : who, (m.k === "me" ? X.playerName : NAMES[who]) + ": "), m.t);
+  if (m.k === "sys") d.append(el("i", "", m.t)); else d.append(el("b", m.k === "me" ? "me" : who, (m.k === "me" ? aim() : NAMES[who]) + ": "), m.t);
   log.append(d); log.scrollTop = 1e9;
 }
 function add(who, k, t) { const m = { k, t }; S.logs[who].push(m); S.logs[who] = S.logs[who].slice(-60); draw(who, m); if (k !== "sys") tail(who, k === "me", t); else save(); }
@@ -224,14 +233,21 @@ async function converse(who, items) {
   for (const i of items) { if (typeof i === "string") lines.push(i); else { await flush(); await ask(who, i.options); } }
   await flush();
 }
-function playerSays(who, t) {
+let puzzled = false;
+// Hunter only understands register answers. Real answers from other puzzles get no reply, so nobody thinks they are wrong
+function confused(t) {
+  const flat = x => x.toLowerCase().replace(/[^a-z0-9]/g, ""), said = flat(t), team = X.teams[TEAM];
+  if (puzzled || (said.length > 5 && [team.yell, team.mantis, ANSWERS.t9Message].some(a => flat(a).includes(said) || said.includes(flat(a))))) return;
+  puzzled = true; im("hunter", X.hunter.confused).then(() => puzzled = false);
+}
+function playerSays(who, t, typed = false) {
   add(who, "me", t); playSound("sent");
   if (S.step === 5 && looksLikePassword(t)) { S.attempt = t + " (typed in chat)"; save(); im(who, X.wrongBox).then(() => { if (who === "ceo") setTimeout(() => sign("ceo", false), T.chatGap * 2); }); return; }
-  if (who === "hunter" && S.step === 4 && !S.flags.solved) {
-    const got = readRegisters(t); if (!got) return;
-    S.attempt = got; save();
-    if (got === ME.registers) { S.flags.solved = true; goTo(5); } else im("hunter", X.hunter.registersWrong);
-  }
+  if (who !== "hunter") return;
+  const got = S.step === 4 && !S.flags.solved ? readRegisters(t) : null;
+  if (!got) { if (typed && on.hunter) confused(t); return; }
+  S.attempt = got; save();
+  if (got === ME.registers) { S.flags.solved = true; goTo(5); } else im("hunter", X.hunter.registersWrong);
 }
 // The folder letters in any order, or one long word made only of those letters
 function looksLikePassword(t) {
@@ -257,13 +273,24 @@ async function flyToFolder() {
   void i.offsetWidth; Object.assign(i.style, { left: to.left / scale + 44 + "px", top: to.top / scale + 18 + "px", height: "8px", transform: "rotate(720deg)" });
   await wait(T.bugIntoFolder); i.remove();
 }
+// The mantis chases the bug off the right side. The first time, the bug is already standing there
+async function chase(first) {
+  const speed = (W() + 300) / T.chaseRun, end = W() + 60;
+  const runner = (src, h, flip, from, delay) => {
+    const d = el("div", "runner"), i = el("img"); i.src = src; i.alt = ""; d.style.height = h + "px"; d.style.setProperty("--flip", flip); d.append(i); $("fx").append(d);
+    const ms = (end - from) / speed; d.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${end}px)` }], { duration: ms, delay, fill: "both" }); return [d, delay + ms];
+  };
+  const [bug, a] = runner(IMAGES.bugWorried, 180, 1, first ? W() - 230 : -180, first ? W() * 0.5 / speed : 0), [man, b] = runner(IMAGES.mantis, 220, -1, -270, first ? 0 : T.chaseRun * 0.1);
+  await wait(Math.max(a, b)); bug.remove(); man.remove();
+}
+async function chaseAgain() { const e = epoch; while (e === epoch) { await wait(T.chaseEvery); await chase(false); } }
 let popN = 0, loud = 0;
 function popup(quiet) {
   const all = [...wins].filter(([k]) => k.startsWith("pop")); if (all.length >= T.popupMaxOnScreen) closeWin(all[0][0]);
   const id = "pop" + ++popN, w = 230 + Math.random() * 130, h = w * 0.78 + 30;
   const b = win(id, X.popupTitles[popN % X.popupTitles.length], { w, h, x: Math.random() * (W() - w), y: Math.random() * (H() - h - 40), cls: "popup" });
   const i = el("img", "pic"); i.src = IMAGES.sexyBugs[popN % IMAGES.sexyBugs.length]; i.alt = ""; b.append(i);
-  wins.get(id).querySelector(".bar button").onclick = () => { closeWin(id); for (let n = 0; n < T.popupsPerClose; n++) popup(); };
+  wins.get(id).querySelector(".bar button").onclick = () => { closeWin(id); tried(); for (let n = 0; n < T.popupsPerClose; n++) popup(); };
   if (!quiet) playSound("popup");
 }
 async function flood() { loud = 0; const e = epoch; while (e === epoch) { popup(loud++ > 45); await wait(loud < T.popupMaxOnScreen ? T.popupEvery : T.popupEveryLater); } }
@@ -337,7 +364,10 @@ async function loadCD(right) {
   for (let n = 0; n < 20; n++) p.append(el("i")); const stat = el("div", "cdstat"); b.append(i, el("div", "", X.cd.reading), p, pct, stat);
   const total = right ? T.cdLoading : T.cdLoadingWrong, whir = playSound("cd", total / 1000), e = epoch, mix = [...X.cd.status].sort(() => Math.random() - 0.5); let m = 0;
   const flash = setInterval(() => { if (e !== epoch) { whir(); return clearInterval(flash); } stat.textContent = mix[m++ % mix.length]; }, T.cdStatusEvery); stat.textContent = mix[m++];
-  for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(total / 20); p.children[n].style.visibility = "visible"; }
+  const bar = n => { pct.textContent = n + "%"; [...p.children].forEach((c, k) => c.style.visibility = (k + 1) * 5 <= n ? "visible" : "hidden"); };
+  for (let n = 0; n < 90; n += 5) { bar(n); await wait(T.cdFast / 18); }
+  for (let n = 90; n < 99; n++) { bar(n); await wait(Math.max(0, total - T.cdFast - T.cdHang) / 9); }
+  bar(99); await wait(T.cdHang);
   clearInterval(flash); whir(); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
 }
 
@@ -349,12 +379,12 @@ const STEPS = {
   async 2(resume) { S.began ||= Date.now(); idle = staplesMenu; done(); if (resume) return staplesMenu(); say("staples", X.staples.hello); },
   async 3(resume) {
     if (!resume) {
-      const b = win("scan", X.scan.title, { w: 620, h: 400, close: false }), s = el("div", "scan"); b.append(s);
+      const b = win("scan", X.scan.title, { w: 620, h: 400, close: false }), s = el("div", "scan"), no = el("button", "", X.scan.cancel); no.style.cssText = "align-self:flex-end;margin:6px 4px 4px"; b.append(s, no);
       const lines = async (l, c) => { for (const t of l) { const d = el("div", c, t); s.append(d); playSound("keySoft"); for (let n = 0; n < 3; n++) { await wait(T.scanLine / 4); d.textContent += "."; } await wait(T.scanLine / 4); } };
       await lines(X.scan.good); await lines(X.scan.evil, "evil");
       await glitch(); closeWin("scan"); playSound("laugh"); await face(ASCII.dead, T.asciiFace); await glitch();
       showAsst("staples"); $("btext").textContent = "..."; await wait(700 / SPEED); $("bimg").className = "morph"; playSound("glitch"); await wait(T.transform / 2); $("bimg").src = IMAGES.bug; await wait(T.transform / 2);
-      await say("bug", X.bugReveal); openBuddies(); done(); await im("ceo", X.ceo.hello);
+      idle = () => {}; await say("bug", X.bugReveal); idle = null; await slideOut(); openBuddies(); done(); await im("ceo", X.ceo.hello);
     } else { openBuddies(); if (S.flags.answered) return goTo(4); if (!S.logs.ceo.some(m => m.k === "ceo")) await im("ceo", X.ceo.hello); on.ceo = true; buddies(); openChat("ceo"); }
     const o = await ask("ceo", X.ceo.options); S.flags.answered = true; save();
     await im("ceo", o.reply); await wait(T.chatGap * 3); sign("ceo", false); await wait(T.chatGap * 2); goTo(4);
@@ -368,8 +398,11 @@ const STEPS = {
   },
   6(resume) { openBuddies(); openFolder("File System", FILES_TREE); done(); if (resume) { chats(); return offerHints(); } S.pics = []; playSound("ding"); im("hunter", X.hunter.unlocked).then(offerHints); },
   async 7(resume) {
-    note(); if (resume) { chats(); return void flood(); }
-    chats(); front(wins.get("note")); await wait(T.noteBeforeBug); await say("bugAngry", X.bugFile); flood(); playSound("laugh"); say("bug", X.bugPopups); await wait(T.popupsBeforeHunter); await converse("hunter", X.hunter.popups); done();
+    note(); if (resume) { calm = true; chats(); return void flood(); }
+    chats(); front(wins.get("note")); await wait(T.noteBeforeBug); await say("bugAngry", X.bugFile); flood(); playSound("laugh"); say("bug", X.bugPopups); await wait(T.popupsBeforeHunter); await im("hunter", X.hunter.popups);
+    const how = ask("hunter", [X.hunter.popupsHow]); tries = 0; stepIn = () => { const c = choices; stepIn = choices = null; drawChoices(); c.pick(null); };
+    const asked = await how; stepIn = null; calm = true; openChat("hunter");
+    await converse("hunter", asked ? X.hunter.popupsAsked : X.hunter.popupsIgnored); await converse("hunter", X.hunter.popupsCode); done();
   },
   async 8(resume) {
     if (!resume) {
@@ -380,7 +413,8 @@ const STEPS = {
     clearPopups(); note(); chats(); done(); offerHints();
   },
   async 9(resume) {
-    done(); if (resume) chats(); else { playSound("riff"); await im("hunter", X.hunter.waiting); }
+    done(); if (resume) chats(); else { playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }
+    chaseAgain(); if (!resume) await im("hunter", X.hunter.waiting);
     const asked = S.flags.asked ||= []; let left;
     while ((left = X.hunter.afterMantis.filter(q => !asked.includes(q.say))).length) { const q = await ask("hunter", left); asked.push(q.say); save(); await im("hunter", q.reply.map(results)); }
   },
@@ -388,7 +422,7 @@ const STEPS = {
 };
 const clearPopups = () => [...wins.keys()].filter(k => k.startsWith("pop")).forEach(closeWin);
 function goTo(n, resume = false) {
-  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; talking = false; choices = null; skip = () => {};
+  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; talking = false; choices = null; skip = () => {}; calm = puzzled = false; stepIn = null;
   if (!resume) { const t = Date.now(); if (S.began) S.times[S.step] = (S.times[S.step] || 0) + t - (S.stepAt || S.began); S.stepAt = t; }
   if (!resume) S.base = copy(S.logs); else if (!S.ready) S.logs = copy(S.base);
   if (!resume || !S.ready) { S.ready = false; S.flags = {}; } S.flags.loading = false; const ready = resume && S.ready; S.step = n;
@@ -396,7 +430,7 @@ function goTo(n, resume = false) {
   // chats and the buddy list stay open from step to step
   for (const [k, w] of [...wins]) { if (n > 1 && (k.startsWith("chat-") || k === "buddies")) w.style.zIndex = ++z; else if (!(n === 8 && !resume && k.startsWith("pop"))) closeWin(k); }
   drawChoices(); Object.keys(NAMES).forEach(who => typing(who, false));
-  $("fx").replaceChildren(); $("full").hidden = true; hideAsst(); screenEl.classList.remove("glitch"); folderN = 0;
+  $("fx").replaceChildren(); $("full").hidden = $("replay").hidden = true; hideAsst(); screenEl.classList.remove("glitch"); folderN = 0;
   on = { ceo: false, hunter: n > 4 || (n === 4 && ready) };
   $("icons").hidden = $("task").hidden = n === 1; drawIcons(); tray(); buddies(); save(); STEPS[n](ready);
 }
@@ -438,7 +472,7 @@ function bigText(lines) {
   const out = hit.map(r => [...r]); hit.forEach((r, y) => r.forEach((ch, x) => { if (ch === "#") for (let a = -1; a < 2; a++) for (let b = -2; b < 3; b++) if (out[y + a]?.[x + b] === " ") out[y + a][x + b] = "_"; })); return out;
 }
 async function party() {
-  playSound("win"); const title = bigText(X.finale.end); let stars = []; const e = epoch;
+  $("replay").hidden = false; playSound("win"); const title = bigText(X.finale.end); let stars = []; const e = epoch;
   while (e === epoch) {
     const grid = emptyGrid(); if (stars.length < 7) stars.push({ x: 8 + Math.random() * (COLS - 16), y: 4 + Math.random() * (ROWS_ - 8), r: 0 });
     stars.forEach(s => { s.r += 0.8; for (let a = 0; a < 14; a++) put(grid, s.r < 5 ? "*" : s.r < 8 ? "+" : ".", Math.round(s.y + Math.sin(a * 0.449) * s.r * 0.6), Math.round(s.x + Math.cos(a * 0.449) * s.r)); }); stars = stars.filter(s => s.r < 11);
@@ -479,14 +513,15 @@ const commands = {
   typing: d => { if (S.step > 1) typing(d.who, d.on); },
   glitch: () => { glitch(); },
   sound: d => playSound(d.name),
-  reset: () => { S = blank(); localStorage.removeItem(SAVE); setTimeout(() => location.reload(), 400); }
+  name: d => { S.name = String(d.name || "").trim().slice(0, 24); save(); document.querySelectorAll(".log b.me").forEach(b => b.textContent = aim() + ": "); },
+  reset: () => { S = { ...blank(), name: S.name }; localStorage.setItem(SAVE, JSON.stringify(S)); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
-function report() { if (ME) send("state", { team: TEAM, step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
+function report() { if (ME) send("state", { team: TEAM, name: S.name, aim: aim(), step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
 const send = connectRoom((type, d, id) => {
   if (!ME) return; if (type === "hello") return report();
   if (type !== "cmd" || (d.team && d.team !== TEAM)) return;
-  let note = powered || d.do === "reset" ? commands[d.do]?.(d) : "Waiting for a click on the start screen"; if (typeof note !== "string") note = "";
+  let note = powered || d.do === "reset" || d.do === "name" ? commands[d.do]?.(d) : "Waiting for a click on the start screen"; if (typeof note !== "string") note = "";
   const a = { id, team: TEAM, note }; acks.set(id, a); send("ack", a); report();
 }, ok => { if (ok) report(); }, id => { if (acks.has(id)) send("ack", acks.get(id)); });
 
@@ -494,6 +529,8 @@ const send = connectRoom((type, d, id) => {
 const KEYS = { KeyN: "next", KeyB: "back", KeyR: "cdRight", KeyW: "cdWrong", KeyS: "shock", KeyA: "again", KeyL: "louder", KeyC: "cleared", KeyM: "mantis", KeyF: "finale" };
 addEventListener("keydown", e => { if (powered && e.ctrlKey && e.altKey && KEYS[e.code]) { e.preventDefault(); e.stopPropagation(); commands[KEYS[e.code]]({}); } }, true);
 addEventListener("contextmenu", e => e.preventDefault());
+
+$("replay").textContent = X.finale.replay; $("replay").onclick = () => goTo(FINALE);
 
 /* ---------- power on ---------- */
 if (!ME) {

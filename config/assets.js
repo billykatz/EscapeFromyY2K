@@ -4,6 +4,7 @@ window.IMAGES = {
   staples: "images/stapler.svg",
   bug: "images/cockroach.svg",
   bugAngry: "images/cockroach-angry.svg",
+  bugWorried: "images/cockroach-worried.svg",   // running from the mantis
   sexyBugs: ["images/sexy-bug-1.svg", "images/sexy-bug-2.svg", "images/sexy-bug-3.svg"],
   mantis: "images/mantis.svg",             // finale, drawn on screen as ASCII
   mantisStrike: "images/mantis-strike.svg",

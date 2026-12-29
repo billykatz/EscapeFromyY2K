@@ -24,6 +24,10 @@ Use the same `room` on every page.
 To swap art, put your file in `images/` and change its name in `config/assets.js`.
 If answers change, open `print/index.html` and print new prop sheets.
 
+## Team names
+Enter each team's name on the runner page. It becomes their chat name in leet speak ("Bug Busters" shows as "BugBu573r5").
+Names survive a reset, and can be entered before the stations are connected.
+
 ## Hints and score
 Players can ask Mr. Staples (CD step) or l337BugHun73r (registers, folders, File System and secret message) for up to three hints per puzzle.
 They add 1, 2 and 3 minutes to the final score. Hints the runner sends are free.
