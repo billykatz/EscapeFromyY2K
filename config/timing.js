@@ -4,6 +4,7 @@ window.TIMING = {
   typewriterPerLetter: 22,     // speech bubble typing speed
   bubbleReadBase: 1800,        // how long the Bug's lines stay up...
   bubbleReadPerLetter: 45,     // ...plus this much per letter
+  windowZoom: 350,             // chat windows zoom open from the Buddy Chat icon, Windows 95 style
   chatTypingBase: 1100,        // "is typing..." before a chat message...
   chatTypingPerLetter: 28,     // ...plus this much per letter
   chatTypingMax: 5000,

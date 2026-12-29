@@ -61,6 +61,7 @@ input{padding:7px;outline:none;min-width:0}
 .note{flex:1;overflow:auto;margin:0;padding:12px;font:18px/1.55 "Courier New",monospace;white-space:pre-wrap;user-select:text}
 .pic{flex:1;min-height:0;object-fit:contain;width:100%;background:#fff}
 .mines{display:grid;grid-template-columns:repeat(9,30px);margin:8px auto}.mines button{width:30px;height:30px;padding:0;font-weight:bold}.mines .open{border:1px solid #999;background:#d4d4d4}
+.zoom{position:absolute;pointer-events:none;height:28px;overflow:hidden;background:linear-gradient(90deg,var(--titleBar),var(--titleBarEnd));color:var(--titleBarText);font-weight:bold;padding:3px 7px;white-space:nowrap}
 .popup>.bar{background:var(--popupTitle)!important}
 #full{position:absolute;inset:0;margin:0;z-index:9400;background:var(--asciiBackground);color:var(--asciiText);font:bold 28px/1 var(--asciiFont);display:grid;place-content:center;white-space:pre;overflow:hidden}
 #replay{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:9500;padding:9px 22px}

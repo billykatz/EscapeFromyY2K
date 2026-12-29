@@ -82,7 +82,7 @@ function icon(img, name, open, cls = "") {
 }
 function drawIcons() {
   const list = [icon(IMAGES.fileSystem, "File System", openFileSystem), icon(IMAGES.chat, "Buddy Chat", openBuddies), icon(IMAGES.mine, "Minesweeper", openMines)];
-  list[0].id = "fsicon";
+  list[0].id = "fsicon"; list[1].id = "chaticon";
   if (S.step === 2 && S.flags.cd) list.push(icon(IMAGES.cd, X.cd.icon, () => goTo(3), "cd"));
   $("icons").replaceChildren(...list);
 }
@@ -189,6 +189,16 @@ function buddies() {
     el("b", "", "Offline"), ...who.filter(k => !on[k] && S.step > 3).map(k => el("i", "", NAMES[k])), el("i", "", "GaryFromIT"), el("i", "", "WarehouseDave"));
 }
 function sign(who, up) { if (on[who] === up) return; on[who] = up; playSound(up ? "door" : "slam"); add(who, "sys", `${NAMES[who]} has signed ${up ? "on" : "off"}.`); buddies(); }
+// Like Windows 95: a title bar flies from the icon to where the window goes, then the window appears
+function zoomOpen(w, then) {
+  const r = $("chaticon")?.querySelector("img").getBoundingClientRect(); if (!r?.width) return then();
+  const g = el("div", "zoom", w.dataset.title), s = screenEl.getBoundingClientRect(); g.style.zIndex = 6900; $("windows").append(g); w.style.visibility = "hidden";
+  const at = (x, y, wide) => ({ left: x + "px", top: y + "px", width: wide + "px" });
+  g.animate([at((r.left - s.left) / scale, (r.top - s.top) / scale, r.width / scale), at(w.offsetLeft, w.offsetTop, w.offsetWidth)], { duration: T.windowZoom, easing: "steps(10)", fill: "both" });
+  setTimeout(() => { g.remove(); w.style.visibility = ""; then(); }, T.windowZoom);
+}
+// The text box is only there while the register puzzle is waiting for an answer
+const canType = who => who === "hunter" && S.step === 4 && S.ready && !S.flags.solved;
 function openChat(who) {
   const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: who === "ceo" ? 140 : 172, y: who === "ceo" ? 14 : 58, w: 600, h: 572, resize: true });
   if (b) {
@@ -197,10 +207,11 @@ function openChat(who) {
     input.maxLength = 300; input.autocomplete = "off"; input.setAttribute("aria-label", "Message"); form.append(input, btn);
     b.append(log, el("div", "typing"), el("div", "choices"), form);
     form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ""; playerSays(who, t, true); };
-    S.logs[who].forEach(m => draw(who, m)); drawChoices();
+    S.logs[who].forEach(m => draw(who, m)); drawChoices(); zoomOpen(wins.get("chat-" + who), () => focusChat(who));
   }
-  if (!powered) return; const input = wins.get("chat-" + who).querySelector("input"); if (!document.activeElement?.matches("input, .field")) input.focus();
+  focusChat(who);
 }
+function focusChat(who) { const input = wins.get("chat-" + who)?.querySelector("input"); if (powered && input && !document.activeElement?.matches("input, .field")) input.focus(); }
 function draw(who, m) {
   const log = wins.get("chat-" + who)?.querySelector(".log"); if (!log) return; const d = el("div");
   if (m.k === "sys") d.append(el("i", "", m.t)); else d.append(el("b", m.k === "me" ? "me" : who, (m.k === "me" ? aim() : NAMES[who]) + ": "), m.t);
@@ -217,7 +228,8 @@ function im(who, lines) {
 }
 function drawChoices() {
   for (const who of Object.keys(NAMES)) {
-    const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null;
+    const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null, form = w.querySelector("form");
+    if (form.hidden === canType(who)) { form.hidden = !form.hidden; if (!form.hidden) focusChat(who); }
     w.querySelector(".choices").replaceChildren(...(mine ? mine.options : []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); playerSays(who, o.say); mine.pick(o); }; return b; }));
     if (who === "hunter" && !mine && hinting()) { const b = el("button", "", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", X.hint.ask); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
     w.querySelector(".log").scrollTop = 1e9;
