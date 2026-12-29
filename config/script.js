@@ -3,7 +3,6 @@ window.SCRIPT = {
   company: "Olly & Porter Press",
   short: "OPP",
   playerName: "Exterminators",   // chat name until the runner enters a team name
-  leet: { a: "4", e: "3", i: "1", o: "0", s: "5", t: "7" },   // "Bug Busters" becomes "BugBu573r5"
   teams: {
     1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!" },
     2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis" },

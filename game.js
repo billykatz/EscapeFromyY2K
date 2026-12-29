@@ -176,11 +176,8 @@ function staplesMenu() {
 }
 
 /* ---------- chat ---------- */
-// The team's name as an AIM screen name: words joined together, with leet speak numbers
-function aim() {
-  const joined = S.name.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join("");
-  return [...joined].map(c => X.leet[c.toLowerCase()] ?? c).join("") || X.playerName;
-}
+// The team's name exactly as the runner typed it
+const aim = () => S.name || X.playerName;
 let on = { ceo: false, hunter: false }, choices = null;
 function openBuddies() {
   const b = win("buddies", "Buddy List", { x: W() - 250, y: 14, w: 236, h: 240 }); if (b) { b.append(el("div", "buddy in")); buddies(); }
