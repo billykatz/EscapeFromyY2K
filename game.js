@@ -6,12 +6,12 @@ const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
 for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty("--" + k, v);
-const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis })[k] ?? m);
+const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, first: ME.registers[0] })[k] ?? m);
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const copy = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- saved progress ---------- */
-const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [] });
+const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [], hints: {}, times: {}, stepAt: 0, pics: [] });
 let S = blank(), powered = false;
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch {}
 let reportT;
@@ -33,13 +33,22 @@ const W = () => innerWidth / scale, H = () => innerHeight / scale;
 const wins = new Map();
 function front(w) {
   document.querySelectorAll(".win").forEach(x => x.classList.toggle("front", x === w));
-  w.style.zIndex = (w.dataset.top || (S.step === 7 && w.dataset.chat) ? 6000 : w.classList.contains("popup") ? 3000 : 0) + ++z; tabs();
+  // in the popup step the chat shares a layer with the popups, so whichever came last is on top
+  w.style.zIndex = (w.dataset.top ? 6000 : w.classList.contains("popup") || (S.step === 7 && w.dataset.chat) ? 3000 : 0) + ++z; tabs();
 }
 function closeWin(id) { const w = wins.get(id); if (!w) return; wins.delete(id); w.remove(); w.gone?.(); tabs(); }
+let tabsNow = "";
 function tabs() {
-  $("tabs").replaceChildren(...[...wins.values()].filter(w => !w.classList.contains("popup")).map(w => {
+  const list = [...wins.values()].filter(w => !w.classList.contains("popup")), key = list.map(w => w.dataset.title + w.classList.contains("front")).join("|");
+  if (key === tabsNow) return; tabsNow = key;   // redrawing on every popup would swallow clicks
+  $("tabs").replaceChildren(...list.map(w => {
     const b = el("button", w.classList.contains("front") ? "on" : "", w.dataset.title); b.onclick = () => front(w); return b; }));
 }
+// During the popup flood nothing can be moved out of the way: windows slide back when let go
+function snapBack(e, was) {
+  if (S.step !== 7) return; e.style.transition = "left .25s, top .25s, width .25s, height .25s"; Object.assign(e.style, was); setTimeout(() => e.style.transition = "", 300);
+}
+const place = e => ({ left: e.style.left, top: e.style.top, width: e.style.width, height: e.style.height });
 function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false, resize = false } = {}) {
   if (wins.has(id)) { const o = wins.get(id); front(o); return null; }
   const e = el("section", "win " + cls), bar = el("div", "bar"), body = el("div", "body");
@@ -50,19 +59,19 @@ function win(id, title, { x, y, w = 460, h, close = true, cls = "", top = false,
   e.addEventListener("pointerdown", () => { if (!e.classList.contains("front")) front(e); });
   bar.addEventListener("pointerdown", ev => {
     if (ev.target.closest("button")) return;
-    const r = e.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top; bar.setPointerCapture(ev.pointerId);
+    const r = e.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top, was = place(e); bar.setPointerCapture(ev.pointerId);
     bar.onpointermove = m => { e.style.left = (Math.max(0, Math.min(m.clientX, innerWidth)) - dx) / scale + "px"; e.style.top = Math.max(0, Math.min(m.clientY, innerHeight - 60) - dy) / scale + "px"; };
-    bar.onpointerup = bar.onpointercancel = () => bar.onpointermove = null;
+    bar.onpointerup = bar.onpointercancel = () => { if (bar.onpointermove) snapBack(e, was); bar.onpointermove = null; };
   });
   if (resize) {
     const g = el("div", "grip"); e.append(g); e.classList.add("sized");
     g.addEventListener("pointerdown", ev => {
-      ev.preventDefault(); g.setPointerCapture(ev.pointerId); const sx = ev.clientX, sy = ev.clientY, sw = e.offsetWidth, sh = e.offsetHeight;
+      ev.preventDefault(); g.setPointerCapture(ev.pointerId); const sx = ev.clientX, sy = ev.clientY, sw = e.offsetWidth, sh = e.offsetHeight, was = place(e);
       g.onpointermove = m => { e.style.width = Math.max(340, Math.min(W() - e.offsetLeft, sw + (m.clientX - sx) / scale)) + "px"; e.style.height = Math.max(260, Math.min(H() - 38 - e.offsetTop, sh + (m.clientY - sy) / scale)) + "px"; };
-      g.onpointerup = g.onpointercancel = () => g.onpointermove = null;
+      g.onpointerup = g.onpointercancel = () => { if (g.onpointermove) snapBack(e, was); g.onpointermove = null; };
     });
   }
-  $("windows").append(e); wins.set(id, e); front(e); return body;
+  $("windows").append(e); wins.set(id, e); if (cls === "popup") e.style.zIndex = 3000 + ++z; else front(e); return body;
 }
 function icon(img, name, open, cls = "") {
   const b = el("button", "icon " + cls), i = el("img"); i.src = img; i.alt = ""; b.append(i, el("span", "", name));
@@ -79,17 +88,67 @@ function dialog(id, title, text) {
   b.classList.add("pad"); b.append(el("div", "", text)); const ok = el("button", "", "OK"); ok.style.alignSelf = "center"; ok.onclick = () => closeWin(id); b.append(ok);
 }
 
+// A text box that is not a real <input>, so Safari never offers saved passwords for it
+function field(label, { mask = false, map = c => c, onType = () => {} } = {}) {
+  const e = el("div", "field in"), a = el("span"), caret = el("i"), b = el("span"); let v = "", at = 0, all = false, off = false;
+  e.tabIndex = 0; e.setAttribute("role", "textbox"); e.setAttribute("aria-label", label); e.append(a, caret, b);
+  const draw = () => { const t = mask ? "•".repeat(v.length) : v; a.textContent = t.slice(0, at); b.textContent = t.slice(at); e.classList.toggle("all", all && !!v); e.scrollLeft = Math.max(0, caret.offsetLeft - e.clientWidth + 20); };
+  e.onpointerdown = () => { all = false; at = v.length; draw(); };
+  e.onkeydown = k => {
+    if (off) return; const go = n => { at = Math.max(0, Math.min(v.length, n)); all = false; };
+    if (k.key === "Enter") { k.preventDefault(); return e.closest("form").requestSubmit(); }
+    if ((k.ctrlKey || k.metaKey) && !k.altKey && k.key.toLowerCase() === "a") { k.preventDefault(); all = true; at = v.length; return draw(); }
+    if (k.ctrlKey || k.metaKey || k.altKey) return;
+    if ((k.key === "Backspace" || k.key === "Delete") && all) { v = ""; go(0); }
+    else if (k.key === "Backspace") { if (at) { v = v.slice(0, at - 1) + v.slice(at); go(at - 1); } }
+    else if (k.key === "Delete") v = v.slice(0, at) + v.slice(at + 1);
+    else if (k.key === "ArrowLeft") go(all ? 0 : at - 1); else if (k.key === "ArrowRight") go(all ? v.length : at + 1);
+    else if (k.key === "Home") go(0); else if (k.key === "End") go(v.length);
+    else if (k.key.length === 1) { onType(); if (all) { v = ""; go(0); } if (v.length < 40) { v = v.slice(0, at) + map(k.key) + v.slice(at); go(at + 1); } }
+    else return;
+    k.preventDefault(); draw();
+  };
+  return { node: e, get value() { return v; }, focus: () => e.focus(), select() { all = true; at = v.length; draw(); }, disable() { off = true; }, show(on) { mask = !on; draw(); } };
+}
+
+/* ---------- score: time in each step, plus the hints they asked for ---------- */
+const hintsUsed = () => Object.values(S.hints).reduce((a, n) => a + n, 0);
+const penalty = () => Object.values(S.hints).reduce((a, n) => a + n * (n + 1) / 2, 0) * 60000;   // 1, then 2, then 3 minutes
+const played = () => Object.entries(S.times).reduce((a, [k, ms]) => a + (k < 9 ? ms : 0), 0);
+const clock = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+function results(text) {
+  const n = hintsUsed(), sections = Object.entries(X.sections).map(([k, name]) => `${name}: ${clock(S.times[k] || 0)}`).join("\n");
+  const v = { time: clock(played()), clues: `${n} clue${n === 1 ? "" : "s"}`, sections, penalty: clock(penalty()), score: clock(played() + penalty()) };
+  return text.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+}
+
+/* ---------- hints ---------- */
+const hintNext = () => (S.hints[S.step] || 0) + 1, hintLeft = () => !!X.hints[S.step] && hintNext() <= X.hints[S.step].length;
+const hinting = () => S.step > 3 && !!S.flags.told && hintLeft();   // the hunter has explained the puzzle and has hints left
+const hintText = (t, n = hintNext()) => t.replaceAll("{n}", n).replaceAll("{min}", `${n} minute${n === 1 ? "" : "s"}`);
+function offerHints() { S.flags.told = true; save(); drawChoices(); }
+function askHint(give) {
+  const n = hintNext(), b = win("hint", X.hint.title, { w: 430, top: true, x: Math.max(10, Math.min((W() - 430) / 2, W() - (S.step === 2 ? 900 : 440))) }); if (!b) return;
+  const row = el("div", "row"), yes = el("button", "", X.hint.yes), no = el("button", "", X.hint.no), rules = el("div"); rules.append(...X.hint.rules.map(t => el("div", "", t)));
+  no.onclick = () => closeWin("hint");
+  yes.onclick = () => { closeWin("hint"); if (hintNext() !== n || !hintLeft()) return; S.hints[S.step] = n; save(); give(X.hints[S.step][n - 1].text, n); };
+  row.style.justifyContent = "center"; row.append(yes, no); b.classList.add("pad"); b.append(rules, el("b", "", hintText(X.hint.sure)), row);
+}
+
 /* ---------- Mr. Staples and the Bug ---------- */
-let idle = null, skip = () => {};
+let idle = null, talking = false, skip = () => {};
 $("bubble").onclick = e => { if (!e.target.closest("button")) skip(); };
 function showAsst(who) {
   const bug = who !== "staples"; $("asst").hidden = false; $("asst").classList.toggle("bug", bug);
   $("bimg").src = IMAGES[who]; $("bimg").className = who === "bugAngry" ? "angry" : ""; $("bopts").replaceChildren();
+  // hints they paid for stay in the bubble until the right CD is in
+  const paid = !bug && S.step === 2 && !S.flags.cd ? X.hints[2].slice(0, S.hints[2] || 0) : [];
+  $("bhints").replaceChildren(...paid.map((h, i) => { const d = el("div"); d.append(el("b", "", hintText(X.hint.label, i + 1) + " "), fill(h.text)); return d; }));
 }
 const hideAsst = () => { $("asst").hidden = true; };
 function say(who, lines, manual = false) {
   return sayQ = sayQ.then(async () => {
-    showAsst(who);
+    talking = true; showAsst(who);
     for (const [i, raw] of lines.entries()) {
       const text = fill(raw); tail(who === "staples" ? "staples" : "bug", false, text); $("bopts").replaceChildren();
       let skipped = false; skip = () => { skipped = true; };
@@ -99,7 +158,7 @@ function say(who, lines, manual = false) {
       if (manual) { const b = el("button", "", i < lines.length - 1 ? "Next" : "OK"); b.onclick = () => skip(); $("bopts").replaceChildren(b); await next; }
       else await Promise.race([next, wait(T.bubbleReadBase + text.length * T.bubbleReadPerLetter)]);
     }
-    skip = () => {}; idle ? idle() : hideAsst();
+    talking = false; skip = () => {}; idle ? idle() : hideAsst();
   });
 }
 function staplesMenu() {
@@ -108,6 +167,7 @@ function staplesMenu() {
   if (f.cd) return;
   const add = (label, lines, id) => { const b = el("button", "", label); b.onclick = () => { if (id) { f.asked = { ...asked, [id]: true }; save(); } say("staples", lines, true); }; $("bopts").append(b); };
   if (asked.bug || f.tried) add(X.staples.whichCD, bug.lines.slice(-1));
+  if ((asked.bug || f.tried) && hintLeft()) { const b = el("button", "", S.hints[2] ? X.hint.askMore : X.hint.ask); b.onclick = () => askHint(() => { if (!talking) staplesMenu(); }); $("bopts").append(b); }
   if (!f.tried) X.staples.options.filter(o => !asked[o.id]).forEach(o => add(o.label, o.lines, o.id));   // each question can be asked once
 }
 
@@ -133,7 +193,7 @@ function openChat(who) {
     form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ""; playerSays(who, t); };
     S.logs[who].forEach(m => draw(who, m)); drawChoices();
   }
-  if (!powered) return; const input = wins.get("chat-" + who).querySelector("input"); if (document.activeElement?.tagName !== "INPUT") input.focus();
+  if (!powered) return; const input = wins.get("chat-" + who).querySelector("input"); if (!document.activeElement?.matches("input, .field")) input.focus();
 }
 function draw(who, m) {
   const log = wins.get("chat-" + who)?.querySelector(".log"); if (!log) return; const d = el("div");
@@ -153,6 +213,7 @@ function drawChoices() {
   for (const who of Object.keys(NAMES)) {
     const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null;
     w.querySelector(".choices").replaceChildren(...(mine ? mine.options : []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); playerSays(who, o.say); mine.pick(o); }; return b; }));
+    if (who === "hunter" && !mine && hinting()) { const b = el("button", "", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", X.hint.ask); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
     w.querySelector(".log").scrollTop = 1e9;
   }
 }
@@ -199,13 +260,13 @@ async function flyToFolder() {
 let popN = 0, loud = 0;
 function popup(quiet) {
   const all = [...wins].filter(([k]) => k.startsWith("pop")); if (all.length >= T.popupMaxOnScreen) closeWin(all[0][0]);
-  const id = "pop" + ++popN, w = 230 + Math.random() * 130, h = w * 0.78 + 30, focus = document.activeElement, was = document.querySelector(".win.front:not(.popup)");
+  const id = "pop" + ++popN, w = 230 + Math.random() * 130, h = w * 0.78 + 30;
   const b = win(id, X.popupTitles[popN % X.popupTitles.length], { w, h, x: Math.random() * (W() - w), y: Math.random() * (H() - h - 40), cls: "popup" });
   const i = el("img", "pic"); i.src = IMAGES.sexyBugs[popN % IMAGES.sexyBugs.length]; i.alt = ""; b.append(i);
   wins.get(id).querySelector(".bar button").onclick = () => { closeWin(id); for (let n = 0; n < T.popupsPerClose; n++) popup(); };
-  if (was) front(was); if (focus?.isConnected) focus.focus(); if (!quiet) playSound("popup");
+  if (!quiet) playSound("popup");
 }
-async function flood() { loud = 0; const e = epoch; while (e === epoch) { if ([...wins.keys()].filter(k => k.startsWith("pop")).length < T.popupMaxOnScreen) popup(loud++ > 45); await wait(T.popupEvery); } }
+async function flood() { loud = 0; const e = epoch; while (e === epoch) { popup(loud++ > 45); await wait(loud < T.popupMaxOnScreen ? T.popupEvery : T.popupEveryLater); } }
 
 /* ---------- File System ---------- */
 function openFileSystem() {
@@ -213,14 +274,14 @@ function openFileSystem() {
   if (S.step > 5) return openFolder("File System", FILES_TREE);
   if (!S.ready) return;
   const b = win("pw", X.denied.title, { w: 400, x: Math.min(790, W() - 410), y: 280 }); playSound("error"); if (!b) return;
-  b.classList.add("pad"); const f = el("form", "row"), i = el("input"), e = el("div", "err"); i.autocomplete = "off"; i.maxLength = 40; i.setAttribute("aria-label", "Password"); f.append(i, el("button", "", "OK"));
+  b.classList.add("pad"); const f = el("form", "row"), i = field("Password"), e = el("div", "err"); f.append(i.node, el("button", "", "OK"));
   b.append(el("div", "", X.denied.text), f, e); i.focus();
   f.onsubmit = ev => {
     ev.preventDefault(); const t = i.value.replace(/\s/g, "").toLowerCase(); if (!t) return; S.attempt = t; save(); i.select();
     if (t === ANSWERS.folderPassword) return goTo(6);
     playSound("error"); e.textContent = X.denied.title; say("bugAngry", t === ANSWERS.folderDecoy ? X.bugDecoy : X.bugWrong);
   };
-  if (!S.flags.denied) { S.flags.denied = true; save(); say("bug", X.bugDenied); im("hunter", X.hunter.denied); }
+  if (!S.flags.denied) { S.flags.denied = true; save(); say("bug", X.bugDenied); im("hunter", X.hunter.denied).then(offerHints); }
 }
 let folderN = 0;
 function openFolder(name, items) {
@@ -234,11 +295,12 @@ function openFile(f, n) {
   if (f.app) return f.app === "mines" ? openMines() : openBuddies();
   if (f.picture != null) {
     const b = win("pic-" + n, n, { w: 460, h: 390, x: Math.min(700, W() - 470) }); if (b) { const i = el("img", "pic"); i.src = IMAGES.sexyBugs[f.picture]; i.alt = n; b.append(i); }
-    if (!S.flags.pic) { S.flags.pic = true; save(); im("hunter", X.hunter.picture); } return;
+    if (!S.pics.includes(n)) { const line = X.hunter.pictures[S.pics.length]; S.pics.push(n); save(); if (line) im("hunter", [line]).then(() => backOnTrack(S.pics.length)); } return;
   }
   if (f.text === "SECRET") return S.step === 6 ? goTo(7) : note();
   const b = win("doc-" + n, n + " - Notepad", { w: 480, h: 320, x: Math.min(660, W() - 490) }); if (b) b.append(el("pre", "note in", f.text));
 }
+async function backOnTrack(count) { await wait(T.picturesAfter); if (count === S.pics.length && !S.flags.back) { S.flags.back = true; save(); im("hunter", X.hunter.picturesAfter); } }
 function note() { const b = win("note", ANSWERS.t9FileName + " - Notepad", { x: Math.min(790, W() - 390), y: 50, w: 380, h: 590 }); if (b) b.append(el("pre", "note in", ANSWERS.t9Code.split(" / ").join("\n").replace(/([.])\n/g, "$1\n\n"))); }
 function openMines() {
   const b = win("mines", "Minesweeper", { w: 300 }); if (!b) return; const N = 9, M = 10, g = el("div", "mines"), msg = el("div"), re = el("button", "", "New game");
@@ -247,7 +309,7 @@ function openMines() {
   const open = i => { const q = g.children[i]; if (over || q.classList.contains("open") || q.textContent === "⚑") return;
     if (!bombs) { bombs = new Set(); while (bombs.size < M) { const k = Math.random() * N * N | 0; if (k !== i) bombs.add(k); } }
     if (bombs.has(i)) { over = true; bombs.forEach(k => g.children[k].textContent = "✹"); msg.textContent = "Boom."; return playSound("error"); }
-    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; msg.textContent = "You win! The bug remains."; } };
+    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; msg.textContent = "You win! The bug remains."; if (hinting()) im("hunter", X.hunter.mines).then(() => openChat("hunter")); } };
   (re.onclick = () => { bombs = null; over = false; left = N * N - M; msg.textContent = "Right-click to flag"; g.replaceChildren(...Array.from({ length: N * N }, (_, i) => { const q = el("button"); q.onclick = () => open(i); q.oncontextmenu = e => { e.preventDefault(); if (!over && !q.classList.contains("open")) q.textContent = q.textContent ? "" : "⚑"; }; return q; })); })();
 }
 
@@ -257,29 +319,26 @@ function shifted(ch) { const n = ROWS.findIndex(r => r.includes(ch.toLowerCase()
 function login() {
   const b = win("login", X.login.title, { w: 460, close: false, y: 170 }); b.classList.add("pad");
   const h = el("div", "", X.company); h.style.cssText = "font:bold 26px var(--chatFont)";
-  const u = el("input"); u.value = fill(X.login.user); u.readOnly = true; u.tabIndex = -1; u.setAttribute("aria-label", "User name");
-  const f = el("form", "row"), i = el("input"), eye = el("button", "", "👁"), msg = el("div", "err"); eye.type = "button"; eye.setAttribute("aria-label", "Show password"); i.setAttribute("aria-label", "Password");
-  i.autocomplete = "off"; i.spellcheck = false; i.style.webkitTextSecurity = "disc"; i.onpaste = i.ondrop = e => e.preventDefault();
-  eye.onclick = () => { const hid = i.style.webkitTextSecurity === "disc"; i.style.webkitTextSecurity = hid ? "none" : "disc"; eye.classList.toggle("on", hid); i.focus(); };
-  i.onkeydown = e => { if (!S.began && e.key.length === 1) { S.began = Date.now(); save(); } if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return; const c = shifted(e.key); if (!c) return; e.preventDefault(); i.setRangeText(c, i.selectionStart, i.selectionEnd, "end"); };
-  f.append(i, eye, el("button", "", "Log in")); b.append(h, el("div", "", "User name"), u, el("div", "", "Password"), f, msg); i.focus();
+  const u = el("div", "field in", fill(X.login.user));
+  const f = el("form", "row"), i = field("Password", { mask: true, map: c => shifted(c) ?? c, onType: () => { if (!S.began) { S.began = Date.now(); save(); } } }), eye = el("button", "", "👁"), msg = el("div", "err"); let sent = false; eye.type = "button"; eye.setAttribute("aria-label", "Show password");
+  eye.onclick = () => { i.show(eye.classList.toggle("on")); i.focus(); };
+  f.append(i.node, eye, el("button", "", "Log in")); b.append(h, el("div", "", "User name"), u, el("div", "", "Password"), f, msg); i.focus();
   f.onsubmit = async e => {
-    e.preventDefault(); const t = i.value.trim(); if (!t || i.disabled) return; S.attempt = t; save();
+    e.preventDefault(); const t = i.value.trim(); if (!t || sent) return; S.attempt = t; save();
     if (t !== ANSWERS.loginPassword) { msg.textContent = X.login.wrong; return playSound("error"); }
-    i.disabled = true; msg.style.color = "#006400"; msg.textContent = X.login.right; playSound("startup"); await wait(T.loginSuccess); goTo(2);
+    sent = true; i.disable(); msg.style.color = "#006400"; msg.textContent = X.login.right; playSound("startup"); await wait(T.loginSuccess); goTo(2);
   };
 }
 
 /* ---------- CD drive ---------- */
 async function loadCD(right) {
-  if (S.flags.loading) return; S.flags.loading = S.flags.tried = true; idle = null; hideAsst(); sayQ = Promise.resolve(); epoch++;
+  if (S.flags.loading) return; S.flags.loading = S.flags.tried = true; idle = null; talking = false; closeWin("hint"); hideAsst(); sayQ = Promise.resolve(); epoch++;
   const b = win("cd", X.cd.title, { w: 420, close: false }); b.classList.add("pad"); const i = el("img", "spin"), p = el("div", "prog in"), pct = el("div"); i.src = IMAGES.cd; i.alt = "";
   for (let n = 0; n < 20; n++) p.append(el("i")); const stat = el("div", "cdstat"); b.append(i, el("div", "", X.cd.reading), p, pct, stat);
-  const total = right ? T.cdLoading : T.cdLoadingWrong, e = epoch, mix = [...X.cd.status].sort(() => Math.random() - 0.5); let m = 0;
-  const flash = setInterval(() => { if (e !== epoch) return clearInterval(flash); stat.textContent = mix[m++ % mix.length]; }, T.cdStatusEvery); stat.textContent = mix[m++];
-  const drive = setInterval(() => e === epoch ? playSound("cd") : clearInterval(drive), TIMING.cdSoundEvery);
+  const total = right ? T.cdLoading : T.cdLoadingWrong, whir = playSound("cd", total / 1000), e = epoch, mix = [...X.cd.status].sort(() => Math.random() - 0.5); let m = 0;
+  const flash = setInterval(() => { if (e !== epoch) { whir(); return clearInterval(flash); } stat.textContent = mix[m++ % mix.length]; }, T.cdStatusEvery); stat.textContent = mix[m++];
   for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(total / 20); p.children[n].style.visibility = "visible"; }
-  clearInterval(flash); clearInterval(drive); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
+  clearInterval(flash); whir(); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
 }
 
 /* ---------- the steps ---------- */
@@ -300,17 +359,17 @@ const STEPS = {
     const o = await ask("ceo", X.ceo.options); S.flags.answered = true; save();
     await im("ceo", o.reply); await wait(T.chatGap * 3); sign("ceo", false); await wait(T.chatGap * 2); goTo(4);
   },
-  async 4(resume) { openBuddies(); if (resume) return chats(); await converse("hunter", X.hunter.registers); done(); },
+  async 4(resume) { openBuddies(); if (resume) return chats(); await converse("hunter", X.hunter.registers); done(); offerHints(); },
   async 5(resume) {
-    openBuddies(); if (resume) return chats();
+    openBuddies(); if (resume) { chats(); if (S.flags.denied) offerHints(); return; }
     await im("hunter", X.hunter.registersRight); playSound("hangup"); dialog("net", X.disconnected.title, X.disconnected.text); S.flags.net = true; tray(); await wait(T.disconnect);
     closeWin("net"); showAsst("bugAngry"); $("btext").textContent = "!!!"; await wait(1200 / SPEED); await face(ASCII.angry, T.angryFace); playSound("laugh"); await face(ASCII.rofl, T.roflFace);
     idle = () => {}; await say("bugAngry", X.bugNoInternet); idle = null; await flyToFolder(); await im("hunter", X.hunter.escaped); done();
   },
-  6(resume) { openBuddies(); openFolder("File System", FILES_TREE); done(); if (resume) return chats(); playSound("ding"); im("hunter", X.hunter.unlocked); },
+  6(resume) { openBuddies(); openFolder("File System", FILES_TREE); done(); if (resume) { chats(); return offerHints(); } S.pics = []; playSound("ding"); im("hunter", X.hunter.unlocked).then(offerHints); },
   async 7(resume) {
     note(); if (resume) { chats(); return void flood(); }
-    chats(); front(wins.get("note")); await wait(T.noteBeforeBug); await say("bugAngry", X.bugFile); flood(); playSound("laugh"); say("bug", X.bugPopups); await im("hunter", X.hunter.popups); done();
+    chats(); front(wins.get("note")); await wait(T.noteBeforeBug); await say("bugAngry", X.bugFile); flood(); playSound("laugh"); say("bug", X.bugPopups); await wait(T.popupsBeforeHunter); await converse("hunter", X.hunter.popups); done();
   },
   async 8(resume) {
     if (!resume) {
@@ -318,14 +377,19 @@ const STEPS = {
       const x = el("div", "boom"); x.style.animationDuration = T.explosion + "ms"; $("fx").append(x); playSound("bomb"); await wait(T.explosion * 0.5); clearPopups(); note(); chats(); await wait(T.explosion * 0.5); x.remove();
       await say("bugAngry", X.bugCockroach); await im("hunter", X.hunter.mantis);
     }
-    clearPopups(); note(); chats(); done();
+    clearPopups(); note(); chats(); done(); offerHints();
   },
-  async 9(resume) { done(); if (resume) return chats(); playSound("riff"); im("hunter", X.hunter.waiting); },
+  async 9(resume) {
+    done(); if (resume) chats(); else { playSound("riff"); await im("hunter", X.hunter.waiting); }
+    const asked = S.flags.asked ||= []; let left;
+    while ((left = X.hunter.afterMantis.filter(q => !asked.includes(q.say))).length) { const q = await ask("hunter", left); asked.push(q.say); save(); await im("hunter", q.reply.map(results)); }
+  },
   async 10(resume) { if (!resume) await finale(); $("full").hidden = false; done(); party(); }
 };
 const clearPopups = () => [...wins.keys()].filter(k => k.startsWith("pop")).forEach(closeWin);
 function goTo(n, resume = false) {
-  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; choices = null; skip = () => {};
+  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; talking = false; choices = null; skip = () => {};
+  if (!resume) { const t = Date.now(); if (S.began) S.times[S.step] = (S.times[S.step] || 0) + t - (S.stepAt || S.began); S.stepAt = t; }
   if (!resume) S.base = copy(S.logs); else if (!S.ready) S.logs = copy(S.base);
   if (!resume || !S.ready) { S.ready = false; S.flags = {}; } S.flags.loading = false; const ready = resume && S.ready; S.step = n;
   if (!resume) S.attempt = "";
@@ -418,7 +482,7 @@ const commands = {
   reset: () => { S = blank(); localStorage.removeItem(SAVE); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
-function report() { if (ME) send("state", { team: TEAM, step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), tail: S.tail }); }
+function report() { if (ME) send("state", { team: TEAM, step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
 const send = connectRoom((type, d, id) => {
   if (!ME) return; if (type === "hello") return report();
   if (type !== "cmd" || (d.team && d.team !== TEAM)) return;

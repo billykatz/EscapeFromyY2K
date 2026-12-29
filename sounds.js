@@ -54,18 +54,36 @@ function noise(at, len, vol, freq, q = 1) {
   s.connect(f); f.connect(env(at, len, vol));
   s.start(at);
 }
-function creak(from, to) {
-  const t = ac.currentTime, len = 0.75;
-  const o = tone(from, t, len, 0.13, "sawtooth", to);
-  const l = ac.createOscillator(), g = ac.createGain();
-  l.frequency.setValueAtTime(17, t); l.frequency.linearRampToValueAtTime(34, t + len);
-  g.gain.value = 55; l.connect(g); g.connect(o.frequency); l.start(t); l.stop(t + len);
-  noise(t, len, 0.12, 900, 4);
-  return t + len;
+// A wooden door creak: a slow, uneven rattle ringing through a few narrow filters
+function creak(at, len, from, to, vol) {
+  const o = ac.createOscillator(), e = env(at, len, vol); o.type = "sawtooth";
+  for (let t = 0; t < len; t += 0.03) o.frequency.setValueAtTime((from + (to - from) * t / len) * (0.9 + Math.random() * 0.2), at + t);
+  for (const [f, q, v] of [[520, 9, 1], [1150, 14, 1.1], [2300, 16, 0.7]]) {
+    const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = "bandpass"; b.Q.value = q; g.gain.value = v;
+    b.frequency.setValueAtTime(f, at); b.frequency.linearRampToValueAtTime(f * (to > from ? 1.25 : 0.8), at + len); o.connect(b); b.connect(g); g.connect(e);
+  }
+  o.start(at); o.stop(at + len);
+}
+const latch = (at, vol) => { noise(at, 0.025, vol, 2400, 2); noise(at + 0.012, 0.04, vol, 850, 2); };
+// CD drive: a motor that spins up, changes speed now and then, and spins down. Returns a function that stops it.
+function whir(len) {
+  const t = ac.currentTime + 0.01, up = Math.min(1.8, len / 4), down = Math.min(1, len / 5), end = t + len, all = ac.createGain(), parts = [];
+  all.gain.setValueAtTime(0.0001, t); all.gain.linearRampToValueAtTime(0.7, t + up); all.gain.setValueAtTime(0.7, end - down); all.gain.linearRampToValueAtTime(0.0001, end); all.connect(out);
+  const speeds = [[0, 0.3], [up, 1]]; for (let s = up + 3; s < len - down - 1.5; s += 3.5) { const v = 0.85 + Math.random() * 0.35; speeds.push([s, speeds.at(-1)[1]], [s + 0.9, v]); }
+  speeds.push([len - down, speeds.at(-1)[1]], [len, 0.25]);
+  const spin = (param, base) => speeds.forEach(([s, v], i) => i ? param.linearRampToValueAtTime(base * v, t + s) : param.setValueAtTime(base * v, t));
+  const motor = (type, f, vol, cut) => { const o = ac.createOscillator(), l = ac.createBiquadFilter(), g = ac.createGain(); o.type = type; spin(o.frequency, f); l.frequency.value = cut; g.gain.value = vol; o.connect(l); l.connect(g); g.connect(all); parts.push(o); };
+  motor("sawtooth", 118, 0.2, 420); motor("sawtooth", 119.5, 0.16, 420); motor("triangle", 708, 0.05, 2000);
+  const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0), f = ac.createBiquadFilter(), g = ac.createGain();
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  n.buffer = b; n.loop = true; f.type = "bandpass"; f.Q.value = 0.9; spin(f.frequency, 1100); g.gain.value = 0.3; n.connect(f); f.connect(g); g.connect(all); parts.push(n);
+  const w = ac.createOscillator(), wg = ac.createGain(); spin(w.frequency, 9); wg.gain.value = 0.08; w.connect(wg); wg.connect(g.gain); parts.push(w);   // the disc wobbles
+  parts.forEach(p => { p.start(t); p.stop(end); });
+  const ctx = ac; return () => { const x = ctx.currentTime; if (x >= end) return; all.gain.cancelScheduledValues(x); all.gain.setTargetAtTime(0, x, 0.06); parts.forEach(p => p.stop(x + 0.4)); };
 }
 const SYNTH = {
-  door() { const e = creak(170, 420); noise(e, 0.12, 0.5, 260); },
-  slam() { const e = creak(380, 160); noise(e, 0.2, 1.2, 150); tone(80, e, 0.25, 0.6, "sine", 40); },
+  door() { const t = ac.currentTime + 0.01; latch(t, 0.7); latch(t + 0.09, 0.45); creak(t + 0.13, 0.62, 34, 88, 2.4); },
+  slam() { const t = ac.currentTime + 0.01, e = t + 0.36; creak(t, 0.34, 84, 46, 2); noise(e, 0.16, 1.1, 170, 0.8); noise(e, 0.06, 0.8, 700, 0.8); tone(105, e, 0.2, 0.45, "sine", 45); latch(e + 0.07, 0.6); },
   im()   { const t = ac.currentTime; tone(784, t, 0.12, 0.22); tone(1175, t + 0.1, 0.25, 0.22); },
   sent() { tone(620, ac.currentTime, 0.09, 0.14, "triangle"); },
   error(){ const t = ac.currentTime; tone(330, t, 0.5, 0.2, "triangle"); tone(392, t, 0.5, 0.15, "triangle"); tone(233, t, 0.5, 0.2, "triangle"); },
@@ -76,7 +94,7 @@ const SYNTH = {
   keySoft() { noise(ac.currentTime, 0.02, 0.06, 1500); },
   ding() { const t = ac.currentTime; tone(880, t, 0.5, 0.18); tone(1320, t, 0.4, 0.08); },
   popup() { tone(500 + Math.random() * 700, ac.currentTime, 0.07, 0.07, "square"); },
-  cd() { const t = ac.currentTime, f = 620 * (0.88 + Math.random() * 0.26); tone(f, t, 0.035, 0.07, "square"); tone(f * 1.5, t + 0.045, 0.03, 0.045, "square"); noise(t, 0.015, 0.2, 3800, 2); },
+  cd(len = 4) { return whir(len); },
   laugh() {
     let t = ac.currentTime;
     for (let r = 0; r < 3; r++) {
@@ -99,9 +117,14 @@ const SYNTH = {
   crunch() { const t = ac.currentTime; for (let i = 0; i < 6; i++) noise(t + i * 0.045, 0.05, 1.8, 900 + Math.random() * 1800, 1.5); },
   win() { const t = ac.currentTime; [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { tone(f, t + i * 0.17, i === 5 ? 1.2 : 0.16, 0.15, "square"); tone(f / 2, t + i * 0.17, i === 5 ? 1.2 : 0.16, 0.12, "triangle"); }); }
 };
-function playSound(name) {
-  if (!ac) return;
-  const play = () => { if (FILES[name]) new Audio(FILES[name]).play().catch(() => {}); else if (SYNTH[name]) SYNTH[name](); };
-  if (ac.state === "running") return play();
-  const asked = Date.now(); ac.resume().then(() => { if (Date.now() - asked < 1000) play(); }).catch(() => {});
+// Returns a function that stops the sound early (only the CD drive needs it)
+function playSound(name, arg) {
+  let stop = null, stopped = false; const quit = () => { stopped = true; stop?.(); };
+  if (!ac) return quit;
+  const play = () => {
+    if (stopped) return;
+    if (FILES[name]) { const a = new Audio(FILES[name]); a.loop = name === "cd"; a.play().catch(() => {}); stop = () => a.pause(); } else if (SYNTH[name]) stop = SYNTH[name](arg);
+  };
+  if (ac.state === "running") { play(); return quit; }
+  const asked = Date.now(); ac.resume().then(() => { if (Date.now() - asked < 1000) play(); }).catch(() => {}); return quit;
 }

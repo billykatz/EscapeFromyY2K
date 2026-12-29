@@ -14,7 +14,6 @@ window.TIMING = {
   cdLoading: 20000,            // the right CD
   cdLoadingWrong: 10000,       // a wrong CD
   cdStatusEvery: 280,          // how fast the loading messages flash by
-  cdSoundEvery: 170,           // gap between the drive blips
   scanLine: 1500,              // each word in the malware scan
   asciiFace: 6500,             // smiley with X eyes
   angryFace: 3000,
@@ -24,7 +23,10 @@ window.TIMING = {
   bugIntoFolder: 1500,
   disconnect: 2500,
   noteBeforeBug: 3500,         // T9 file is open before the Bug notices
-  popupEvery: 350,
+  picturesAfter: 15000,        // Hunter's "back on track" message after the last new picture
+  popupEvery: 350,             // until the screen is full...
+  popupEveryLater: 1200,       // ...then this, forever
+  popupsBeforeHunter: 10000,   // the popups get this long before Hunter says anything
   popupMaxOnScreen: 45,        // keeps slower computers alive
   popupsPerClose: 2,           // new popups for each one closed
   bombDrop: 1800,

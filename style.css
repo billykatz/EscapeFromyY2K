@@ -17,6 +17,10 @@ input{padding:7px;outline:none;min-width:0}
 .bar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar button{padding:0;width:22px;height:20px;line-height:12px;font-weight:bold;flex:none}
 .body{flex:1;min-height:0;display:flex;flex-direction:column}
+.field{padding:7px;height:38px;flex:1 1 auto;min-width:0;white-space:pre;overflow:hidden;outline:none;cursor:text}
+.field i{display:inline-block;width:1px;height:1.1em;margin-right:-1px;vertical-align:text-bottom;visibility:hidden;background:#000}
+.field:focus i{visibility:visible;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.field.all span{background:var(--selection);color:#fff}
 .pad{padding:18px;gap:12px}
 .row{display:flex;gap:6px;align-items:stretch}.row input{flex:1}
 .err{color:#b00000;min-height:20px}
@@ -28,7 +32,7 @@ input{padding:7px;outline:none;min-width:0}
 #start{padding:4px 12px;border:2px solid;border-color:#fff #404040 #404040 #fff}
 #tabs{flex:1;display:flex;gap:4px;min-width:0}#tabs button{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tray{background:none;padding:4px 10px;display:flex;gap:14px}
-.log{flex:1;overflow-y:auto;padding:9px;font:var(--chatFontSize)/1.4 var(--chatFont);margin:3px 0;user-select:text;overflow-wrap:anywhere}
+.log{flex:1;overflow-y:auto;white-space:pre-wrap;padding:9px;font:var(--chatFontSize)/1.4 var(--chatFont);margin:3px 0;user-select:text;overflow-wrap:anywhere}
 .log b.ceo{color:var(--chatCeo)}.log b.hunter{color:var(--chatHunter)}.log b.me{color:var(--chatPlayer)}.log i{color:#666}
 .typing{height:22px;padding:0 6px;color:#444}
 .choices{display:grid;gap:5px;margin-bottom:5px}.choices button{text-align:left;padding:8px 12px}
@@ -39,6 +43,7 @@ input{padding:7px;outline:none;min-width:0}
 @keyframes idle{to{transform:rotate(3deg) translateY(-4px)}}
 #bubble{position:relative;background:var(--staplesBubble);color:var(--staplesText);border:2px solid #000;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:var(--bubbleFontSize);width:100%;cursor:pointer}
 #bubble:after{content:"";position:absolute;right:90px;bottom:-11px;width:18px;height:18px;background:inherit;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#bhints{display:grid;gap:6px}#bhints:not(:empty){margin-top:10px;padding-top:10px;border-top:1px dashed #000}
 #bopts{display:grid;gap:7px;margin-top:0}#bopts:not(:empty){margin-top:12px}#bopts button{text-align:left}
 #asst.bug #bubble{background:var(--bugBubble);color:var(--bugText);border-color:var(--bugText);font-family:var(--asciiFont);font-weight:bold}
 #asst.bug #bubble:after{border-color:var(--bugText)}

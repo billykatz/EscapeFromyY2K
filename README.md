@@ -24,6 +24,11 @@ Use the same `room` on every page.
 To swap art, put your file in `images/` and change its name in `config/assets.js`.
 If answers change, open `print/index.html` and print new prop sheets.
 
+## Hints and score
+Players can ask Mr. Staples (CD step) or l337BugHun73r (registers, folders, File System and secret message) for up to three hints per puzzle.
+They add 1, 2 and 3 minutes to the final score. Hints the runner sends are free.
+The runner page shows each team's hints, and the final score once they summon the mantis.
+
 ## If the internet drops
 Hold Ctrl+Alt (Ctrl+Option on a Mac) on a station and press:
 N next step, B back a step, R right CD, W wrong CD, S shock, A again, L louder, C popups cleared, M mantis summoned, F finale.

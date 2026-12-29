@@ -19,7 +19,7 @@ window.SCRIPT = {
       { id: "bug", label: "Ask about the bug", lines: [
         "The Y2K bug is a software bug that was introduced into our systems when an employee opened up an email with a trojan horse executable disguised as a list of funny jokes to tell at a NYE party.",
         "The jokes were funny but since then the bug has been wreaking havoc on our systems. Our clients report that their training materials have been hacked and all images replaced with pictures of bugs.",
-        "You need to start with the diagnose software contained on one of the CDs that was also sent to you. It takes a few minutes to load each CD on our state-of-the-art machines so make sure you choose the correct one the first time."] },
+        "You need to start with the diagnosis software contained on one of the CDs that was also sent to you. It takes a few minutes to load each CD on our state-of-the-art machines so make sure you choose the correct one the first time."] },
       { id: "company", label: "Ask about the company", lines: [
         "OPP aims to revolutionize the book industry by transforming physical books into digital copies in a process known as 'digitizing'.",
         "Many Fortune 500 companies have ditched their physical training manuals in favor of digitized copies and OPP acted as the catalyst in that process."] }
@@ -29,6 +29,15 @@ window.SCRIPT = {
     whichCD: "Which CD?",                                            // repeats the last line about the bug
     cdRight: "Great job, that looks like the correct CD. Now double-click it to run the software.",
     cdWrong: "Oof, that is not the correct CD. Try again and make it fast."
+  },
+  // Hints the players ask for. {n} is the hint number, {min} is the minutes it costs. The hints themselves are in "hints" below.
+  hint: {
+    ask: "Can I have a hint?", askMore: "Can I have another hint?",   // Mr. Staples
+    button: "Hint {n} of 3 (+{n} min)",                               // l337BugHun73r
+    title: "Need a hint?",
+    rules: ["Each puzzle has three hints.", "The 1st hint adds 1 minute to your final score.", "The 2nd hint adds 2 minutes.", "The 3rd hint adds 3 minutes."],
+    sure: "Do you really want hint {n}? It will add {min} to your final score.",
+    yes: "Yes, give me the hint", no: "No, never mind", label: "Hint {n}:"
   },
   cd: { title: "Reading Disc", reading: "Reading disc in drive D:",
     status: ["Spinning up drive...", "Looking for disc...", "Disc found", "Wiping off fingerprints...", "Reading table of contents...", "Checking disc label...", "Loading CDROM.SYS", "Loading MSCDEX.EXE",
@@ -67,8 +76,6 @@ window.SCRIPT = {
       { options: ["Ahhh ok?", "Ok how?"] },
       "Well you need to find the internal networking chip, it should be by the mainframe computer.",
       { options: ["ok we got it."] },
-      "Don't worry I'll still be able to chat with you cause I'm jacked into OPP's INTRAnet but you'll be cut off from the internet.",
-      "Leave the real wifi alone tho, this is a job for the circuit board",
       "You need to tell me the order of your registers so I can reverse engineer their memory address",
       "On the circuit board you will find the numbers 1, 2, 3, and 4. And the letters A, B, C, and D. Without touching the wires tell me which letters go with 1, 2, 3, 4 by typing them in the respective order into this chat.",
       "Do it quickly! The bug is trying to escape."
@@ -76,19 +83,36 @@ window.SCRIPT = {
     registersWrong: ["... I'm still able to get a ping from the outside network, those weren't the right combinations. Try again."],
     shock: ["I told you not to touch the wires- careful you might blow the whole circuit if you do that again."],
     registersRight: ["excellent, the addresses are now self referential which means you can still access the OPP intranet but your machine is air gapped. Great job!"],
-    escaped: ["This bug has a serious complex. But great job it looks like it escaped into the File System go after it!"],
+    escaped: ["This bug has a serious complex.", "But great job", "it looks like it escaped into the File System go after it!"],
     denied: ["Ah crap. You'll need to find the password. Knowing OPP it is probably written down somewhere in their physical files. Find all the {color} folders."],
     unlocked: ["grats! Ok now go in there and find something that can help us destroy this bug!",
       "Look for breadcrumbs that it left- usually bugs leave their fingerprints everywhere"],
-    picture: ["umm wtf is that??"],
-    popups: ["Quick you need to clear all those pop ups", "You need to invoke the verbal failsafe code!", "Everyone yell \"{phrase}\""],
+    pictures: ["umm wtf is that??", "Are you looking at bug porn?", "What kind of exterminators are you?"],   // one for each new picture they open
+    picturesAfter: ["can we get back on track here?"],                                                       // 15 seconds after the last one
+    mines: ["nice, you beat Minesweeper. Now can you beat the actual bug? I can give you a hint if you need one"],
+    popups: [
+      "Quick you need to clear all those pop ups",
+      { options: ["How?"] },
+      "Ummm try closing them? Or moving them?",
+      { options: ["Its not working"] },
+      "Ahhh, well then we need to invoke the verbal fail safe code",
+      "Everyone yell \"{phrase}\""
+    ],
     again: ["Again, everyone with gusto!"],
     louder: ["One more time. EVEN LOUDER!!!!"],
     mantis: ["Wow maybe the CEO was smart for getting ACTUAL exterminators!",
       "You'll need to unleash the ultimate bug killing bug, the praying mantis.",
       "That file the bug didn't want you to see is still open. Start there"],
-    waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready and DO NOT look away from this screen"]
+    waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready!"],
+    // Questions they can ask while they wait
+    afterMantis: [
+      { say: "So who are you?", reply: ["Oh im a bug hunter, kinda like you all, but I hunt digital bugs"] },
+      { say: "What is the praying mantis?", reply: ["oh it is a program to fight against trojan horse bugs. It is also a kick ass insect. We need both right now"] },
+      { say: "How did we do?", reply: ["You did great! You finished in {time}, used {clues}, and spent this much time in each section:\n\n{sections}\n\nHint penalty: +{penalty}\nFinal score: {score}"] }
+    ]
   },
+  // Names used in the "How did we do?" list, by step
+  sections: { 1: "Logging in", 2: "Finding the right CD", 3: "Scan and the CEO", 4: "Registers", 5: "File System password", 6: "Searching the files", 7: "Pop ups", 8: "Secret message and mantis" },
   disconnected: { title: "Dial-Up Networking", text: "Connection to the Internet has been lost. Intranet: OK" },
   bugNoInternet: [
     "ROFL!! You think no internet is your ally? But you merely adopted to no internet. I was born in it, molded by it.",
@@ -110,7 +134,8 @@ window.SCRIPT = {
   ],
   finale: { end: ["THE Y2K BUG", "IS DEAD!", "HAPPY NEW", "YEAR 2000"], crunch: "CRUNCH!", burp: "*burp*" },
 
-  // Hint buttons on the runner page, by step. "from" is hunter, ceo, bug or staples.
+  // Hints by step, easiest first. Players can ask for the ones in steps 2, 4, 5, 6 and 8 (three each).
+  // The runner page has buttons for all of them. "from" is hunter, ceo, bug or staples. {first} is the letter that goes with 1.
   hints: {
     1: [{ from: "staples", text: "Psst! That little eye button shows what you are really typing." },
         { from: "staples", text: "It looks like the keys have moved over. Which key makes the letter you want?" }],
@@ -118,12 +143,14 @@ window.SCRIPT = {
         { from: "staples", text: "Try arranging them in a 4 by 4 square, in ascending order." },
         { from: "staples", text: "Rotate the CDs to reveal the hidden number, then choose that CD." }],
     4: [{ from: "hunter", text: "follow each wire with your eyes from the number to its letter. NO TOUCHING" },
-        { from: "hunter", text: "just type 4 letters, starting with whatever 1 goes to" }],
-    5: [{ from: "hunter", text: "the folders need to be organized somehow" },
-        { from: "hunter", text: "theres 4 ways to organize the folders. one of those ways must be correct" },
+        { from: "hunter", text: "just type 4 letters, starting with whatever 1 goes to" },
+        { from: "hunter", text: "ok ill get you started. 1 goes to {first}. now find the other three" }],
+    5: [{ from: "hunter", text: "the folders need to be organized somehow to spell the password" },
+        { from: "hunter", text: "you can organize by date or name and sort by A <-> Z or Old <-> Recent" },
         { from: "hunter", text: "try ordering them Recent -> Old" }],
     6: [{ from: "hunter", text: "the bug will leave breadcrumbs that dont look like other files" },
-        { from: "hunter", text: "check Documents. one of those names is not like the others" }],
+        { from: "hunter", text: "check Documents. one of those names is not like the others" },
+        { from: "hunter", text: "its in Data > Documents and its name is all numbers. open it!" }],
     8: [{ from: "hunter", text: "bugs speak multiple languages- we may need to translate what it says" },
         { from: "hunter", text: "that file has an encrypted message, you may need an old phone to translate it" },
         { from: "hunter", text: "IN the computer?? didnt you find a screwdriver" }]
@@ -140,9 +167,9 @@ window.SCRIPT = {
     4: "They click through the hunter's questions and find the networking chip by the mainframe computer. Then they type the register order into chat: {registers}. Press Shock if they touch the wires.",
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
-    7: "They yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
+    7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
     8: "T9 message, screwdriver, envelope, map, box. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
-    9: "Done. Start the finale when all four teams are here.",
+    9: "Done. They can ask the hunter questions and see their score while they wait. Start the finale when all four teams are here.",
     10: "Finale is playing. Happy New Year!"
   }
 };

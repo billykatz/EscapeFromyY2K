@@ -7,9 +7,7 @@ window.FILES_TREE = [
     { name: "README.TXT", text: "Do not delete the System folder.\nDo not delete this file.\n\nGary (IT)" },
     { name: "Y2K_PLAN.TXT", text: "Y2K READINESS PLAN\n\n1. Hope" }] },
   { name: "Data", items: [
-    { name: "Pictures", items: [
-      { name: "warehouse.bmp", text: "This picture could not be displayed.\n(The image has been replaced by a bug.)" },
-      { name: "pr0n", items: [{ name: "Sexy bug 1", picture: 0 }, { name: "Sexy bug 2", picture: 1 }, { name: "Sexy bug 3", picture: 2 }] }] },
+    { name: "Pictures", items: [{ name: "Sexy bug 1", picture: 0 }, { name: "Sexy bug 2", picture: 1 }, { name: "Sexy bug 3", picture: 2 }] },
     { name: "Documents", items: [
       { name: "Annual Sales 1996", text: "ANNUAL SALES, 1996\n\nBooks sold ........ 41,204\nBooks digitized ... 0\nStaplers bought ... 12" },
       { name: "Annual Sales 1997", text: "ANNUAL SALES, 1997\n\nBooks sold ........ 38,911\nBooks digitized ... 260\nStaplers bought ... 340" },
