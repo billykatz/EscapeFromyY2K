@@ -166,7 +166,7 @@ window.SCRIPT = {
         { from: "hunter", text: "its in Data > Documents and its name is all numbers. open it!" }],
     8: [{ from: "hunter", text: "bugs speak multiple languages- we may need to translate what it says" },
         { from: "hunter", text: "that file has an encrypted message, you may need an old phone to translate it" },
-        { from: "hunter", text: "IN the computer?? didnt you find a screwdriver" }]
+        { from: "hunter", text: "IN the mainframe computer?? didnt you find a screwdriver" }]
   },
 
   // What the runner reads or does at each step. Shown only on the runner page.

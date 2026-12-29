@@ -7,7 +7,7 @@ TEAMS = [
  ("Green","#2e7d32","CDBA",["Adhesive Tape Overview","Break Room Bylaws","Cubicle Wall Heights","Doorstop Selection","Escrow Terminology","Forklift Parking","Gutter Measurements","Hinge Lubrication","Ink Cartridge Logs","Jargon Glossary","Keyboard Dusting","Letterhead Approval","Mailroom Procedures","Napkin Forecasting"]),
  ("Yellow","#f9a825","DCAB",["Asphalt Curing Times","Beige Paint Samples","Chair Adjustment","Drywall Fundamentals","Extension Cord Rules","Form 27B Instructions","Glue Stick Audits","Humidity Reporting","Insurance Riders","Jar Lid Tolerances","Kerning for Managers","Lightbulb Requests","Meeting Room Booking","Nozzle Classification"]),
 ]
-MSG = "Screw them. They can't find the file. It is IN the computer!"
+MSG = "Screw them. They can't find the file. It is IN the mainframe computer!"
 KEYS = {"2":"abc","3":"def","4":"ghi","5":"jkl","6":"mno","7":"pqrs","8":"tuv","9":"wxyz"}
 TAP = {c:k*(i+1) for k,s in KEYS.items() for i,c in enumerate(s)}
 ROWS = ["1234567890","qwertyuiop","asdfghjkl","zxcvbnm"]
