@@ -42,6 +42,6 @@ tap = " / ".join(" ".join(TAP.get(c,c) for c in w.lower()) for w in MSG.split())
 inv = {v:k for k,v in TAP.items()}
 assert " ".join("".join(inv.get(t,t) for t in w.split()) for w in tap.split(" / ")) == MSG.lower()
 out = {"loginPassword":login,"keyboardShift":SHIFT,"loginKeysToPress":"".join(map(press,login)),"folderPassword":PW,"folderDecoy":DECOY,
- "t9FileName":"".join(TAP[c][0] for c in "dontlook"),"t9Message":MSG,"t9Code":tap,"ceo":"MadisonP_OPP","hunter":"l337BugHun73r","teams":teams}
+ "t9FileName":"".join(TAP[c][0] for c in "dontlook"),"t9Message":MSG,"t9Code":tap,"ceo":"MadisonP_OPP_CEO","hunter":"l337BugHun73r","teams":teams}
 open(os.path.join(os.path.dirname(__file__),"../config/answers.js"),"w").write("// Made by tools/make-answers.py\nwindow.ANSWERS = "+json.dumps(out,indent=1)+";\n")
 print(out["loginKeysToPress"], out["t9FileName"]); print(tap)

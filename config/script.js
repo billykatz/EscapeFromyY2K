@@ -16,15 +16,17 @@ window.SCRIPT = {
   staples: {
     hello: ["Hey, I'm Mr. Staples. Welcome to the Olly & Porter Press! I'm here to help you get started."],
     options: [
-      { label: "Ask about the bug", lines: [
+      { id: "bug", label: "Ask about the bug", lines: [
         "The Y2K bug is a software bug that was introduced into our systems when an employee opened up an email with a trojan horse executable disguised as a list of funny jokes to tell at a NYE party.",
         "The jokes were funny but since then the bug has been wreaking havoc on our systems. Our clients report that their training materials have been hacked and all images replaced with pictures of bugs.",
         "You need to start with the diagnose software contained on one of the CDs that was also sent to you. It takes a few minutes to load each CD on our state-of-the-art machines so make sure you choose the correct one the first time."] },
-      { label: "Ask about the company", lines: [
+      { id: "company", label: "Ask about the company", lines: [
         "OPP aims to revolutionize the book industry by transforming physical books into digital copies in a process known as 'digitizing'.",
         "Many Fortune 500 companies have ditched their physical training manuals in favor of digitized copies and OPP acted as the catalyst in that process."] }
     ],
     menu: "What would you like to know?",
+    cdMenu: "Did you find the right CD yet to diagnose the issue?",   // after they ask about the bug
+    whichCD: "Which CD?",                                            // repeats the last line about the bug
     cdRight: "Great job, that looks like the correct CD. Now double-click it to run the software.",
     cdWrong: "Oof, that is not the correct CD. Try again and make it fast."
   },
@@ -46,7 +48,7 @@ window.SCRIPT = {
     "Muahaha, before long my offspring will rule this planet!!!!"
   ],
   ceo: {
-    name: "MadisonP_OPP",
+    name: "MadisonP_OPP_CEO",
     hello: ["Hey, can you give me a status report? Have you killed the bug yet?"],
     options: [
       { say: "Ummm, we don't know what we are doing", reply: ["I was told you were the best exterminators in town and there is no time to get anyone else. Get it done by midnight!"] },
@@ -94,6 +96,7 @@ window.SCRIPT = {
     "The shadows betray you because they belong to me!"
   ],
   denied: { title: "Access Denied", text: "This File System is protected. Enter password:" },
+  wrongBox: ["Ummm wrong box?"],   // they typed the File System password into a chat
   bugDenied: ["nah nah nah, you didnt say the magic word. Later dweebs!"],
   bugWrong: ["nuh uh uh, you didnt say the magic word! nuh uh uh, you didnt say the magic word! nuh uh uh, you didnt say the magic word!"],
   bugDecoy: ["Ooooh, SO close. Right letters, wrong order. Alphabetical is for librarians, dweebs!"],

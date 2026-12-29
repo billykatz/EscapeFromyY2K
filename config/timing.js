@@ -14,6 +14,7 @@ window.TIMING = {
   cdLoading: 20000,            // the right CD
   cdLoadingWrong: 10000,       // a wrong CD
   cdStatusEvery: 280,          // how fast the loading messages flash by
+  cdSoundEvery: 170,           // gap between the drive blips
   scanLine: 1500,              // each word in the malware scan
   asciiFace: 6500,             // smiley with X eyes
   angryFace: 3000,

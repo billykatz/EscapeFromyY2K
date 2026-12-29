@@ -20,7 +20,7 @@ window.IMAGES = {
 };
 // Leave a sound as "" to use the built-in version, or name a file, like "sounds/ohno.mp3".
 window.SOUNDS = {
-  startup: "", key: "", error: "", door: "", slam: "", im: "", sent: "",
+  startup: "", key: "" /* the Bug typing */, keySoft: "" /* everyone else */, error: "", door: "", slam: "", im: "", sent: "",
   cd: "", ding: "", glitch: "", laugh: "", zap: "", hangup: "", whoosh: "",
   popup: "", ohno: "", bomb: "", riff: "", crunch: "", win: "", alarm: ""
 };

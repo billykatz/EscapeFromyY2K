@@ -13,7 +13,7 @@ window.ANSWERS = {
  "t9FileName": "36685665",
  "t9Message": "Screw them. They can't find the file. It is IN the computer!",
  "t9Code": "7777 222 777 33 9 / 8 44 33 6 . / 8 44 33 999 / 222 2 66 ' 8 / 333 444 66 3 / 8 44 33 / 333 444 555 33 . / 444 8 / 444 7777 / 444 66 / 8 44 33 / 222 666 6 7 88 8 33 777 !",
- "ceo": "MadisonP_OPP",
+ "ceo": "MadisonP_OPP_CEO",
  "hunter": "l337BugHun73r",
  "teams": [
   {

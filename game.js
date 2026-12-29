@@ -93,7 +93,7 @@ function say(who, lines, manual = false) {
     for (const [i, raw] of lines.entries()) {
       const text = fill(raw); tail(who === "staples" ? "staples" : "bug", false, text); $("bopts").replaceChildren();
       let skipped = false; skip = () => { skipped = true; };
-      for (let n = 0; n < text.length && !skipped; n += 2) { $("btext").textContent = text.slice(0, n); if (n % 6 === 0) playSound("key"); await wait(T.typewriterPerLetter * 2); }
+      for (let n = 0; n < text.length && !skipped; n += 2) { $("btext").textContent = text.slice(0, n); if (n % 6 === 0) playSound(who === "staples" ? "keySoft" : "key"); await wait(T.typewriterPerLetter * 2); }
       $("btext").textContent = text;
       const next = new Promise(r => skip = r);
       if (manual) { const b = el("button", "", i < lines.length - 1 ? "Next" : "OK"); b.onclick = () => skip(); $("bopts").replaceChildren(b); await next; }
@@ -103,9 +103,12 @@ function say(who, lines, manual = false) {
   });
 }
 function staplesMenu() {
-  showAsst("staples"); $("btext").textContent = S.flags.cd ? X.staples.cdRight : S.flags.tried ? X.staples.cdWrong : X.staples.menu;
-  if (S.flags.tried) return;   // the questions are only for the first conversation
-  $("bopts").replaceChildren(...X.staples.options.map(o => { const b = el("button", "", o.label); b.onclick = () => say("staples", o.lines, true); return b; }));
+  const f = S.flags, asked = f.asked || {}, bug = X.staples.options.find(o => o.id === "bug");
+  showAsst("staples"); $("btext").textContent = f.cd ? X.staples.cdRight : f.tried ? X.staples.cdWrong : asked.bug ? X.staples.cdMenu : X.staples.menu;
+  if (f.cd) return;
+  const add = (label, lines, id) => { const b = el("button", "", label); b.onclick = () => { if (id) { f.asked = { ...asked, [id]: true }; save(); } say("staples", lines, true); }; $("bopts").append(b); };
+  if (asked.bug || f.tried) add(X.staples.whichCD, bug.lines.slice(-1));
+  if (!f.tried) X.staples.options.filter(o => !asked[o.id]).forEach(o => add(o.label, o.lines, o.id));   // each question can be asked once
 }
 
 /* ---------- chat ---------- */
@@ -162,11 +165,17 @@ async function converse(who, items) {
 }
 function playerSays(who, t) {
   add(who, "me", t); playSound("sent");
+  if (S.step === 5 && looksLikePassword(t)) { S.attempt = t + " (typed in chat)"; save(); im(who, X.wrongBox).then(() => { if (who === "ceo") setTimeout(() => sign("ceo", false), T.chatGap * 2); }); return; }
   if (who === "hunter" && S.step === 4 && !S.flags.solved) {
     const got = readRegisters(t); if (!got) return;
     S.attempt = got; save();
     if (got === ME.registers) { S.flags.solved = true; goTo(5); } else im("hunter", X.hunter.registersWrong);
   }
+}
+// The folder letters in any order, or one long word made only of those letters
+function looksLikePassword(t) {
+  const sort = x => [...x].sort().join(""), pw = ANSWERS.folderPassword.replace(/[^a-z]/g, ""), raw = t.toLowerCase().trim(), bare = raw.replace(/[^a-z]/g, "");
+  return sort(bare) === sort(pw) || bare.includes(pw) || bare.includes(ANSWERS.folderDecoy.replace(/[^a-z]/g, "")) || (!/\s/.test(raw) && bare.length >= 8 && [...bare].every(c => pw.includes(c)));
 }
 // Understands BDAC, "b d a c", "1B 2D 3A 4C", "1=b, 2=d..." and "B1 D2 A3 C4"
 function readRegisters(t) {
@@ -265,11 +274,12 @@ function login() {
 async function loadCD(right) {
   if (S.flags.loading) return; S.flags.loading = S.flags.tried = true; idle = null; hideAsst(); sayQ = Promise.resolve(); epoch++;
   const b = win("cd", X.cd.title, { w: 420, close: false }); b.classList.add("pad"); const i = el("img", "spin"), p = el("div", "prog in"), pct = el("div"); i.src = IMAGES.cd; i.alt = "";
-  for (let n = 0; n < 20; n++) p.append(el("i")); const stat = el("div", "cdstat"); b.append(i, el("div", "", X.cd.reading), p, pct, stat); playSound("cd");
+  for (let n = 0; n < 20; n++) p.append(el("i")); const stat = el("div", "cdstat"); b.append(i, el("div", "", X.cd.reading), p, pct, stat);
   const total = right ? T.cdLoading : T.cdLoadingWrong, e = epoch, mix = [...X.cd.status].sort(() => Math.random() - 0.5); let m = 0;
   const flash = setInterval(() => { if (e !== epoch) return clearInterval(flash); stat.textContent = mix[m++ % mix.length]; }, T.cdStatusEvery); stat.textContent = mix[m++];
-  for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(total / 20); p.children[n].style.visibility = "visible"; if (n % 6 === 5) playSound("cd"); }
-  clearInterval(flash); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
+  const drive = setInterval(() => e === epoch ? playSound("cd") : clearInterval(drive), TIMING.cdSoundEvery);
+  for (let n = 0; n < 20; n++) { pct.textContent = n * 5 + "%"; await wait(total / 20); p.children[n].style.visibility = "visible"; }
+  clearInterval(flash); clearInterval(drive); closeWin("cd"); S.flags.loading = false; if (right) S.flags.cd = true; save(); drawIcons(); playSound(right ? "ding" : "error"); idle = staplesMenu; say("staples", [right ? X.staples.cdRight : X.staples.cdWrong]);
 }
 
 /* ---------- the steps ---------- */
@@ -281,7 +291,7 @@ const STEPS = {
   async 3(resume) {
     if (!resume) {
       const b = win("scan", X.scan.title, { w: 620, h: 400, close: false }), s = el("div", "scan"); b.append(s);
-      const lines = async (l, c) => { for (const t of l) { const d = el("div", c, t); s.append(d); playSound("key"); for (let n = 0; n < 3; n++) { await wait(T.scanLine / 4); d.textContent += "."; } await wait(T.scanLine / 4); } };
+      const lines = async (l, c) => { for (const t of l) { const d = el("div", c, t); s.append(d); playSound("keySoft"); for (let n = 0; n < 3; n++) { await wait(T.scanLine / 4); d.textContent += "."; } await wait(T.scanLine / 4); } };
       await lines(X.scan.good); await lines(X.scan.evil, "evil");
       await glitch(); closeWin("scan"); playSound("laugh"); await face(ASCII.dead, T.asciiFace); await glitch();
       showAsst("staples"); $("btext").textContent = "..."; await wait(700 / SPEED); $("bimg").className = "morph"; playSound("glitch"); await wait(T.transform / 2); $("bimg").src = IMAGES.bug; await wait(T.transform / 2);

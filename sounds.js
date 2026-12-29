@@ -73,9 +73,10 @@ const SYNTH = {
   glitch(){ const t = ac.currentTime; for (let i = 0; i < 16; i++) { tone(80 + Math.random() * 1800, t + i * 0.08, 0.07, 0.09, "square"); if (i % 3 === 0) noise(t + i * 0.08, 0.1, 0.5, 2500); } },
   startup() { const t = ac.currentTime; [262, 392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.16, 1.5 - i * 0.12, 0.1, "triangle")); },
   key() { noise(ac.currentTime, 0.03, 0.25, 2600); },
+  keySoft() { noise(ac.currentTime, 0.02, 0.06, 1500); },
   ding() { const t = ac.currentTime; tone(880, t, 0.5, 0.18); tone(1320, t, 0.4, 0.08); },
   popup() { tone(500 + Math.random() * 700, ac.currentTime, 0.07, 0.07, "square"); },
-  cd() { const t = ac.currentTime; tone(90, t, 3, 0.09, "sawtooth", 520); noise(t, 3, 0.15, 3000, 2); for (let i = 0; i < 12; i++) noise(t + 3 + i * 0.22 + Math.random() * 0.1, 0.06, 0.5, 700, 3); },
+  cd() { const t = ac.currentTime, f = 620 * (0.88 + Math.random() * 0.26); tone(f, t, 0.035, 0.07, "square"); tone(f * 1.5, t + 0.045, 0.03, 0.045, "square"); noise(t, 0.015, 0.2, 3800, 2); },
   laugh() {
     let t = ac.currentTime;
     for (let r = 0; r < 3; r++) {
