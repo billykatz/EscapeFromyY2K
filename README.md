@@ -25,8 +25,8 @@ To swap art, put your file in `images/` and change its name in `config/assets.js
 If answers change, open `print/index.html` and print new prop sheets.
 
 ## Team names
-Enter each team's name on the runner page. It becomes their chat name in leet speak ("Bug Busters" shows as "BugBu573r5").
-Names survive a reset, and can be entered before the stations are connected.
+Enter each team's name on the runner page. It becomes their login and chat name in leet speak ("Bug Busters" shows as "BugBu573r5").
+Names survive a reset, and can be entered before the stations are connected: keep the runner page open and each station gets its name as it loads.
 
 ## Hints and score
 Players can ask Mr. Staples (CD step) or l337BugHun73r (registers, folders, File System and secret message) for up to three hints per puzzle.

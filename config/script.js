@@ -11,7 +11,7 @@ window.SCRIPT = {
     4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff)" }
   },
   login: {
-    title: "OPP Data Warehouse", user: "exterminator{team}",
+    title: "OPP Data Warehouse", user: "exterminator{team}",   // or the team name, once the runner enters one
     wrong: "Incorrect password. Please check what you typed.", right: "Welcome. Loading your desktop..."
   },
   staples: {

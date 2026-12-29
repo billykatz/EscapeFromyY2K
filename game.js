@@ -343,10 +343,11 @@ function openMines() {
 /* ---------- login with the shifted keyboard ---------- */
 const ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 function shifted(ch) { const n = ROWS.findIndex(r => r.includes(ch.toLowerCase())); if (n < 0) return null; const r = ROWS[n], k = r[(r.indexOf(ch.toLowerCase()) + (ANSWERS.keyboardShift[n] === "left" ? 1 : r.length - 1)) % r.length]; return ch === ch.toLowerCase() ? k : k.toUpperCase(); }
+const loginName = () => S.name ? aim() : fill(X.login.user);
 function login() {
   const b = win("login", X.login.title, { w: 460, close: false, y: 170 }); b.classList.add("pad");
   const h = el("div", "", X.company); h.style.cssText = "font:bold 26px var(--chatFont)";
-  const u = el("div", "field in", fill(X.login.user));
+  const u = el("div", "field in user", loginName());
   const f = el("form", "row"), i = field("Password", { mask: true, map: c => shifted(c) ?? c, onType: () => { if (!S.began) { S.began = Date.now(); save(); } } }), eye = el("button", "", "👁"), msg = el("div", "err"); let sent = false; eye.type = "button"; eye.setAttribute("aria-label", "Show password");
   eye.onclick = () => { i.show(eye.classList.toggle("on")); i.focus(); };
   f.append(i.node, eye, el("button", "", "Log in")); b.append(h, el("div", "", "User name"), u, el("div", "", "Password"), f, msg); i.focus();
@@ -513,7 +514,7 @@ const commands = {
   typing: d => { if (S.step > 1) typing(d.who, d.on); },
   glitch: () => { glitch(); },
   sound: d => playSound(d.name),
-  name: d => { S.name = String(d.name || "").trim().slice(0, 24); save(); document.querySelectorAll(".log b.me").forEach(b => b.textContent = aim() + ": "); },
+  name: d => { S.name = String(d.name || "").trim().slice(0, 24); save(); document.querySelectorAll(".log b.me").forEach(b => b.textContent = aim() + ": "); document.querySelectorAll(".user").forEach(u => u.textContent = loginName()); },
   reset: () => { S = { ...blank(), name: S.name }; localStorage.setItem(SAVE, JSON.stringify(S)); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
