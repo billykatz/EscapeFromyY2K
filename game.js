@@ -324,7 +324,7 @@ function openFolder(name, items) {
   const b = win("dir-" + name, name, { x: Math.min(640, W() - 640) + folderN % 5 * 30, y: 30 + folderN++ % 5 * 34, w: 500, h: 370 }); if (!b) return;
   const g = el("div", "files in"); b.append(g);
   g.append(...items.map(f => { const n = f.name === "SECRET" ? ANSWERS.t9FileName : f.name;
-    return icon(f.items ? IMAGES.folder : f.app === "mines" ? IMAGES.mine : f.app ? IMAGES.chat : f.picture != null ? IMAGES.picture : IMAGES.document, n, () => openFile(f, n)); }));
+    return icon(f.items ? IMAGES.folder : f.app === "mines" ? IMAGES.mine : f.app ? IMAGES.chat : f.picture != null || f.image ? IMAGES.picture : IMAGES.document, n, () => openFile(f, n)); }));
 }
 function openFile(f, n) {
   if (f.items) return openFolder(n, f.items);
@@ -333,6 +333,7 @@ function openFile(f, n) {
     const b = win("pic-" + n, n, { w: 460, h: 390, x: Math.min(700, W() - 470) }); if (b) { const i = el("img", "pic"); i.src = IMAGES.sexyBugs[f.picture]; i.alt = n; b.append(i); }
     if (!S.pics.includes(n)) { const line = X.hunter.pictures[S.pics.length]; S.pics.push(n); save(); if (line) im("hunter", [line]).then(() => backOnTrack(S.pics.length)); } return;
   }
+  if (f.image) { const b = win("img-" + n, n, { w: f.tall ? 600 : 560, h: Math.min(f.tall ? 940 : 530, H() - 60), x: f.tall ? Math.max(10, W() - 620) : 40, y: 20 }); if (b) { const i = el("img", "pic"); i.src = f.image; i.alt = n; b.append(i); } return; }
   if (f.text === "SECRET") return S.step === 6 ? goTo(7) : note();
   const b = win("doc-" + n, n + " - Notepad", { w: 480, h: 320, x: Math.min(660, W() - 490) }); if (b) b.append(el("pre", "note in", f.text));
 }

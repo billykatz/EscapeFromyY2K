@@ -1,4 +1,4 @@
-// What is inside the File System. Folders have "items"; files have "text", "picture" (which sexy bug) or "app".
+// What is inside the File System. Folders have "items"; files have "text", "picture" (which sexy bug), "image" (a picture file; add tall: true for a tall window) or "app".
 // Use "SECRET" as the text of the one file that matters. Its name and code come from answers.js.
 window.FILES_TREE = [
   { name: "Applications", items: [{ name: "Buddy Chat", app: "chat" }, { name: "Minesweeper", app: "mines" }] },
@@ -8,6 +8,7 @@ window.FILES_TREE = [
     { name: "Y2K_PLAN.TXT", text: "Y2K READINESS PLAN\n\n1. Hope" }] },
   { name: "Data", items: [
     { name: "Pictures", items: [{ name: "Sexy bug 1", picture: 0 }, { name: "Sexy bug 2", picture: 1 }, { name: "Sexy bug 3", picture: 2 }] },
+    { name: "Main Frame", items: [{ name: "Main Frame (closed)", image: "images/mainframe-closed.svg" }, { name: "Main Frame (exploded)", image: "images/mainframe-exploded.svg", tall: true }] },
     { name: "Documents", items: [
       { name: "Annual Sales 1996", text: "ANNUAL SALES, 1996\n\nBooks sold ........ 41,204\nBooks digitized ... 0\nStaplers bought ... 12" },
       { name: "Annual Sales 1997", text: "ANNUAL SALES, 1997\n\nBooks sold ........ 38,911\nBooks digitized ... 260\nStaplers bought ... 340" },
