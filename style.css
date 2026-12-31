@@ -85,3 +85,10 @@ input{padding:7px;outline:none;min-width:0}
 .nope{display:none}.sky.cut .nope{display:block}.sky.cut .ping,.sky.cut .beam{display:none}.sky.cut .sat{opacity:.35}
 .sky.linked .beam{stroke:#ff5252;stroke-dasharray:none;stroke-width:5;opacity:1}.sky.linked .ping{animation-duration:.5s;animation-direction:alternate}
 .constat{text-align:center;padding:12px;min-height:74px}.constat b{display:block;font-size:20px}.constat.good b{color:#006400}.constat.bad b{color:#b00000}
+/* replies the team can click in chat */
+.choices.pick{border:2px groove #fff;padding:6px}.choices.pick:before{content:"Click a reply to send it:";font-weight:bold}
+.choices.pick button:not(.hintbtn){background:#ffff66;color:#0000c0;font-weight:bold;font-size:17px;text-decoration:underline;border-width:3px}
+.choices.pick button:not(.hintbtn):before{content:">>";display:inline-block;color:#e00000;margin-right:10px;animation:blink 1s steps(1) infinite}
+.choices.pick button:not(.hintbtn):hover{background:var(--selection);color:#ff6}
+/* praying-mantis.exe */
+.term{font-size:15px;line-height:1.45;overflow-y:auto}.term .launch{color:#ff6;font-weight:bold}

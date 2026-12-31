@@ -6,12 +6,12 @@ const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
 for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty("--" + k, v);
-const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, code: X.teams[TEAM].code, first: ME.registers[0] })[k] ?? m);
+const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, code: X.teams[TEAM].code, first: ME.registers[0], second: ME.registers[1] })[k] ?? m);
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const copy = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- saved progress ---------- */
-const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [], hints: {}, times: {}, stepAt: 0, pics: [], name: "" });
+const blank = () => ({ step: 1, ready: false, flags: {}, logs: { ceo: [], hunter: [] }, base: { ceo: [], hunter: [] }, began: 0, attempt: "", tail: [], hints: {}, times: {}, stepAt: 0, pics: [], mines: 0, name: "" });
 let S = blank(), powered = false;
 try { S = { ...S, ...JSON.parse(localStorage.getItem(SAVE)) }; } catch {}
 let reportT;
@@ -116,12 +116,13 @@ function field(label, { mask = false, map = c => c, onType = () => {} } = {}) {
 
 /* ---------- score: time in each step, plus the hints they asked for ---------- */
 const hintsUsed = () => Object.values(S.hints).reduce((a, n) => a + n, 0);
-const penalty = () => Object.values(S.hints).reduce((a, n) => a + X.hint.minutes.slice(0, n).reduce((x, m) => x + m, 0), 0) * 60000;
+const hintMinutes = key => X.hint.minutes[X.hints[key]?.length] || [];
+const penalty = () => Object.entries(S.hints).reduce((a, [key, n]) => a + hintMinutes(key).slice(0, n).reduce((x, m) => x + m, 0), 0) * 60000;
 const played = () => Object.entries(S.times).reduce((a, [k, ms]) => a + (k < 9 ? ms : 0), 0);
 const clock = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
 function results(text) {
   const n = hintsUsed(), sections = Object.entries(X.sections).map(([k, name]) => `${name}: ${clock(S.times[k] || 0)}`).join("\n");
-  const v = { time: clock(played()), clues: `${n} clue${n === 1 ? "" : "s"}`, sections, penalty: clock(penalty()), score: clock(played() + penalty()) };
+  const v = { time: clock(played()), clues: `${n} clue${n === 1 ? "" : "s"}`, sections, mines: S.mines || 0, penalty: clock(penalty()), score: clock(played() + penalty()) };
   return text.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
 
@@ -130,11 +131,13 @@ function results(text) {
 const hintKey = () => S.step !== 8 ? S.step : S.flags.placed ? "8b" : S.flags.decoded ? "" : 8;
 const hintNext = () => (S.hints[hintKey()] || 0) + 1, hintLeft = () => !!X.hints[hintKey()] && hintNext() <= X.hints[hintKey()].length;
 const hinting = () => S.step > 3 && !!S.flags.told && hintLeft();   // the hunter has explained the puzzle and has hints left
-const hintText = (t, n = hintNext()) => { const c = X.hint.minutes[n - 1]; return t.replaceAll("{n}", n).replaceAll("{cost}", c).replaceAll("{min}", `${c} minute${c === 1 ? "" : "s"}`); };
+const hintText = (t, n = hintNext()) => { const key = hintKey(), c = hintMinutes(key)[n - 1]; return t.replaceAll("{n}", n).replaceAll("{total}", X.hints[key]?.length).replaceAll("{cost}", c).replaceAll("{min}", `${c} minute${c === 1 ? "" : "s"}`); };
 function offerHints() { S.flags.told = true; save(); drawChoices(); }
+// What the team says to ask: each hint uses the next line. used = hints they had before this one
+const askLine = used => X.hint.ask[used % X.hint.ask.length];
 function askHint(give) {
   const n = hintNext(), key = hintKey(), b = win("hint", X.hint.title, { w: 430, top: true, x: Math.max(10, Math.min((W() - 430) / 2, W() - (S.step === 2 ? 900 : 440))) }); if (!b) return;
-  const row = el("div", "row"), yes = el("button", "", X.hint.yes), no = el("button", "", X.hint.no), rules = el("div"); rules.append(...X.hint.rules.map(t => el("div", "", t)));
+  const row = el("div", "row"), yes = el("button", "", X.hint.yes), no = el("button", "", X.hint.no), rules = el("div"); rules.append(el("div", "", hintText(X.hint.rules)), ...X.hints[key].map((h, i) => el("div", "", hintText(X.hint.rule, i + 1))));
   no.onclick = () => closeWin("hint");
   yes.onclick = () => { closeWin("hint"); if (hintKey() !== key || hintNext() !== n || !hintLeft()) return; S.hints[key] = n; save(); give(X.hints[key][n - 1].text, n); };
   row.style.justifyContent = "center"; row.append(yes, no); b.classList.add("pad"); b.append(rules, el("b", "", hintText(X.hint.sure)), row);
@@ -173,7 +176,7 @@ function staplesMenu() {
   if (f.cd) return;
   const add = (label, lines, id) => { const b = el("button", "", label); b.onclick = () => { if (id) { f.asked = { ...asked, [id]: true }; save(); } say("staples", lines, true); }; $("bopts").append(b); };
   if (asked.bug || f.tried) add(X.staples.whichCD, bug.lines.slice(-1));
-  if ((asked.bug || f.tried) && hintLeft()) { const b = el("button", "", S.hints[2] ? X.hint.askMore : X.hint.ask); b.onclick = () => askHint(() => { if (!talking) staplesMenu(); }); $("bopts").append(b); }
+  if ((asked.bug || f.tried) && hintLeft()) { const b = el("button", "", askLine(hintsUsed())); b.onclick = () => askHint(() => { if (!talking) staplesMenu(); }); $("bopts").append(b); }
   if (!f.tried) X.staples.options.filter(o => !asked[o.id]).forEach(o => add(o.label, o.lines, o.id));   // each question can be asked once
 }
 
@@ -232,8 +235,9 @@ function drawChoices() {
   for (const who of Object.keys(NAMES)) {
     const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null, form = w.querySelector("form");
     if (form.hidden === canType(who)) { form.hidden = !form.hidden; if (!form.hidden) focusChat(who); }
+    w.querySelector(".choices").classList.toggle("pick", !!mine);
     w.querySelector(".choices").replaceChildren(...(mine ? mine.options : []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); playerSays(who, o.say); mine.pick(o); }; return b; }));
-    if (who === "hunter" && (!mine || mine.hints) && hinting()) { const b = el("button", "", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", X.hint.ask); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
+    if (who === "hunter" && (!mine || mine.hints) && hinting()) { const b = el("button", "hintbtn", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", askLine(hintsUsed() - 1)); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
     w.querySelector(".log").scrollTop = 1e9;
   }
 }
@@ -313,6 +317,18 @@ async function chase(first) {
   const [bug, a] = runner(IMAGES.bugWorried, 180, 1, first ? W() - 230 : -180, first ? W() * 0.5 / speed : 0), [man, b] = runner(IMAGES.mantis, 220, -1, -270, first ? 0 : T.chaseRun * 0.1);
   await wait(Math.max(a, b)); bug.remove(); man.remove();
 }
+// praying-mantis.exe: starts up once, then keeps posting status updates until the finale
+async function mantisProgram(boot) {
+  const m = X.mantisProgram, b = win("mantis", m.title, { w: 500, h: 370, x: Math.max(10, W() - 512), y: 270 }); if (!b) return;
+  const s = el("div", "scan term"), line = t => { const d = el("div", "", fill(t)); s.append(d); while (s.children.length > 60) s.firstChild.remove(); s.scrollTop = 1e9; return d; }; b.append(s);
+  line(m.prompt);
+  for (const [text, result] of m.lines) {
+    const d = line(text); if (!boot) { if (result) d.textContent += "... " + fill(result); continue; }
+    playSound("keySoft"); if (result) { for (let n = 0; n < 3; n++) { await wait(T.mantisLine / 4); d.textContent += "."; } d.textContent += " " + fill(result); } s.scrollTop = 1e9; await wait(T.mantisLine / 4);
+  }
+  line(m.launch).className = "launch"; if (boot) { playSound("ding"); await wait(T.mantisLine * 1.5); }
+  (async () => { for (let n = 0; ; n++) { await wait(T.mantisStatus); line("> " + m.status[n % m.status.length]); } })();
+}
 async function chaseAgain() { const e = epoch; while (e === epoch) { await wait(T.chaseEvery); await chase(false); } }
 let popN = 0, loud = 0;
 function popup(quiet) {
@@ -367,7 +383,7 @@ function openMines() {
   const open = i => { const q = g.children[i]; if (over || q.classList.contains("open") || q.textContent === "⚑") return;
     if (!bombs) { bombs = new Set(); while (bombs.size < M) { const k = Math.random() * N * N | 0; if (k !== i) bombs.add(k); } }
     if (bombs.has(i)) { over = true; bombs.forEach(k => g.children[k].textContent = "✹"); msg.textContent = "Boom."; return playSound("error"); }
-    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; msg.textContent = "You win!"; dialog("mineswon", X.minesWon.title, X.minesWon.text); } };
+    q.classList.add("open"); const n = around(i).filter(k => bombs.has(k)).length; q.textContent = n || ""; if (!n) around(i).forEach(open); if (--left === 0) { over = true; S.mines = (S.mines || 0) + 1; save(); msg.textContent = "You win!"; dialog("mineswon", X.minesWon.title, X.minesWon.text); } };
   (re.onclick = () => { bombs = null; over = false; left = N * N - M; msg.textContent = "Right-click to flag"; g.replaceChildren(...Array.from({ length: N * N }, (_, i) => { const q = el("button"); q.onclick = () => open(i); q.oncontextmenu = e => { e.preventDefault(); if (!over && !q.classList.contains("open")) q.textContent = q.textContent ? "" : "⚑"; }; return q; })); })();
 }
 
@@ -449,7 +465,8 @@ const STEPS = {
     if (!S.flags.placed) { await im("hunter", X.hunter.place); S.flags.placed = true; save(); drawChoices(); }
   },
   async 9(resume) {
-    done(); if (resume) chats(); else { playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }
+    done(); if (resume) chats(); else { chats(); await mantisProgram(true); playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }
+    if (resume) mantisProgram(false);
     chaseAgain(); if (!resume) await im("hunter", X.hunter.waiting);
     const asked = S.flags.asked ||= []; let left;
     while ((left = X.hunter.afterMantis.filter(q => !asked.includes(q.say))).length) { const q = await ask("hunter", left); asked.push(q.say); save(); await im("hunter", q.reply.map(results)); }
@@ -553,7 +570,7 @@ const commands = {
   reset: () => { S = { ...blank(), name: S.name }; localStorage.setItem(SAVE, JSON.stringify(S)); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
-function report() { if (ME) send("state", { team: TEAM, name: S.name, aim: aim(), step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, hintKey: hintKey(), used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
+function report() { if (ME) send("state", { team: TEAM, name: S.name, aim: aim(), step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, hintKey: hintKey(), used: hintsUsed(), results: S.step > 8 ? results(X.runner.results) : "", penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
 const send = connectRoom((type, d, id) => {
   if (!ME) return; if (type === "hello") return report();
   if (type !== "cmd" || (d.team && d.team !== TEAM)) return;

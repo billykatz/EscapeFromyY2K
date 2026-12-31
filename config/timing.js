@@ -38,6 +38,8 @@ window.TIMING = {
   popupsPerClose: 2,           // new popups for each one closed
   bombDrop: 1800,
   explosion: 1800,
+  mantisLine: 1100,            // each line of praying-mantis.exe
+  mantisStatus: 6000,          // its status updates while they wait
   chaseRun: 3500,              // the mantis chases the bug across the screen...
   chaseEvery: 10000,           // ...again after this long, until the finale
   finaleFrame: 80,             // speed of the mantis animation

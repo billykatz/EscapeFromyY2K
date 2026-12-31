@@ -23,9 +23,9 @@ const options = s => s.append(...Object.entries(WHO).map(([v, t]) => { const o =
 
 for (const a of ANSWERS.teams) {
   const n = a.team, t = teams[n] = { seen: 0, state: null, step: 0 }, s = t.box = el("section", "team"); s.style.setProperty("--c", a.hex);
-  const fill = x => x.replace(/\{(\w+)\}/g, (m, k) => ({ cd: a.correctCD, registers: a.registers, first: a.registers[0], color: a.color.toLowerCase(), phrase: X.teams[n].yell, code: X.teams[n].code })[k] ?? m);
+  const fill = x => x.replace(/\{(\w+)\}/g, (m, k) => ({ cd: a.correctCD, registers: a.registers, first: a.registers[0], second: a.registers[1], color: a.color.toLowerCase(), phrase: X.teams[n].yell, code: X.teams[n].code })[k] ?? m);
   const top = el("div", "top"); t.link = el("span", "off", "Not connected"); top.append(el("b", "", `Team ${n} (${a.color})`), t.link);
-  t.name = el("div", "step", "-"); t.tip = el("div", "tip"); t.last = el("div"); t.score = el("div"); t.main = el("div", "btns"); t.log = el("div", "log"); t.hints = el("div", "hints");
+  t.name = el("div", "step", "-"); t.tip = el("div", "tip"); t.last = el("div"); t.score = el("div"); t.results = el("div", "results"); t.results.hidden = true; t.main = el("div", "btns"); t.log = el("div", "log"); t.hints = el("div", "hints");
   const nf = el("form"), ni = t.nameIn = el("input"); ni.autocomplete = "off"; ni.maxLength = 24; ni.placeholder = "Team name"; ni.setAttribute("aria-label", `Name for team ${n}`); ni.value = names[n] || ""; nf.append(ni, el("button", "", "Set name")); t.aim = el("div");
   nf.onsubmit = e => { e.preventDefault(); names[n] = ni.value.trim(); try { localStorage.setItem(NAMES_KEY, JSON.stringify(names)); } catch {} ni.blur(); if (live(t)) cmd(n, { do: "name", name: names[n] }); else toast(`Saved. Team ${n} gets its name when it connects.`); };
   const form = el("form"), who = el("select"), input = el("input"); who.setAttribute("aria-label", "Send as"); options(who); input.autocomplete = "off"; input.placeholder = "Message"; input.setAttribute("aria-label", `Message to team ${n}`); form.append(who, input, el("button", "", "Send")); sender(form, who, input, n);
@@ -33,14 +33,14 @@ for (const a of ANSWERS.teams) {
   const more = el("details"), mb = el("div", "btns"), jump = el("select"); jump.setAttribute("aria-label", "Jump to step"); jump.style.width = "auto"; STEP.forEach((x, i) => { if (i) { const o = el("option", "", `${i}. ${x}`); o.value = i; jump.append(o); } });
   mb.append(button("Glitch", () => cmd(n, { do: "glitch" })), button("Replay this step", () => cmd(n, { do: "restart" })), jump, button("Jump", () => cmd(n, { do: "goto", step: +jump.value })), button("Reset team", () => confirm(`Reset team ${n} to the login screen?`) && cmd(n, { do: "reset" }))); more.append(el("summary", "", "More"), mb);
   const nav = el("div", "btns"); nav.append(button("Back a step", () => cmd(n, { do: "back" })), button("Skip to next step", () => cmd(n, { do: "next" })));
-  s.append(top, nf, t.aim, t.name, t.tip, t.last, t.score, t.main, t.log, form, t.hints, nav, more); $("teams").append(s);
+  s.append(top, nf, t.aim, t.name, t.tip, t.last, t.results, t.score, t.main, t.log, form, t.hints, nav, more); $("teams").append(s);
   t.draw = () => {
     const d = t.state; if (!d) return;
     if (!d.name && names[n] && ![...pending.values()].some(p => p.data.do === "name" && p.need.has(n))) cmd(n, { do: "name", name: names[n] });
     if (d.name && document.activeElement !== t.nameIn && names[n] === undefined) t.nameIn.value = d.name;
     t.aim.textContent = "AIM name: " + d.aim; t.name.textContent = `Step ${d.step}: ${STEP[d.step]}`; t.tip.textContent = fill(X.runner[d.step]);
     t.last.textContent = d.loading ? "CD loading..." : d.step === 2 && d.cd ? "Right CD is in. They need to double-click it." : d.attempt ? "Last answer: " + d.attempt : ""; t.last.hidden = !t.last.textContent;
-    t.score.textContent = (d.step >= 9 ? `Time ${d.time}, final score ${d.score}. ` : "") + (d.used ? `Hints asked for: ${d.used} (+${d.penalty})` : ""); t.score.hidden = !t.score.textContent;
+    t.score.textContent = (d.used && !d.results ? `Hints asked for: ${d.used} (+${d.penalty})` : ""); t.score.hidden = !t.score.textContent; t.results.textContent = d.results || ""; t.results.hidden = !d.results;
     const end = t.log.scrollHeight - t.log.scrollTop - t.log.clientHeight < 30;
     t.log.replaceChildren(...d.tail.map(m => { const r = el("div", m.me ? "me" : ""); r.append(el("b", "", (m.me ? d.aim || "Team" : WHO[m.who]) + ": "), m.text); return r; })); if (end) t.log.scrollTop = 1e9;
     const set = d.hintKey ?? d.step, got = d.hints?.[set] || 0, key = d.step + ":" + set + ":" + got; if (t.key === key) return; t.key = key;

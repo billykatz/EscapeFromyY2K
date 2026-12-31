@@ -29,9 +29,9 @@ Enter each team's name on the runner page. It becomes their login and chat name,
 Names survive a reset, and can be entered before the stations are connected: keep the runner page open and each station gets its name as it loads.
 
 ## Hints and score
-Players can ask Mr. Staples (CD step) or l337BugHun73r (registers, folders, File System, secret message and authorization code) for up to three hints per puzzle.
-They add 1, 1 and 2 minutes to the final score (`minutes` in `config/script.js`). Hints the runner sends are free.
-The runner page shows each team's hints, and the final score once they summon the mantis.
+Players can ask Mr. Staples (CD step) or l337BugHun73r (registers, folders, File System, secret message and authorization code) for two or three hints per puzzle.
+Three hints add 1, 1 and 2 minutes to the final score. Two hints add 1 and 2 (`minutes` in `config/script.js`). Hints the runner sends are free.
+The runner page shows each team's hints, then their full results (times, hints, Minesweeper wins and final score) once they summon the mantis.
 
 ## If the internet drops
 Hold Ctrl+Alt (Ctrl+Option on a Mac) on a station and press:
