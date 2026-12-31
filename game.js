@@ -116,7 +116,7 @@ function field(label, { mask = false, map = c => c, onType = () => {} } = {}) {
 
 /* ---------- score: time in each step, plus the hints they asked for ---------- */
 const hintsUsed = () => Object.values(S.hints).reduce((a, n) => a + n, 0);
-const penalty = () => Object.values(S.hints).reduce((a, n) => a + n * (n + 1) / 2, 0) * 60000;   // 1, then 2, then 3 minutes
+const penalty = () => Object.values(S.hints).reduce((a, n) => a + X.hint.minutes.slice(0, n).reduce((x, m) => x + m, 0), 0) * 60000;
 const played = () => Object.entries(S.times).reduce((a, [k, ms]) => a + (k < 9 ? ms : 0), 0);
 const clock = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
 function results(text) {
@@ -126,15 +126,17 @@ function results(text) {
 }
 
 /* ---------- hints ---------- */
-const hintNext = () => (S.hints[S.step] || 0) + 1, hintLeft = () => !!X.hints[S.step] && hintNext() <= X.hints[S.step].length;
+// Step 8 has two sets: the T9 message until they decode it, and the authorization code once the regulator is in place. None in between
+const hintKey = () => S.step !== 8 ? S.step : S.flags.placed ? "8b" : S.flags.decoded ? "" : 8;
+const hintNext = () => (S.hints[hintKey()] || 0) + 1, hintLeft = () => !!X.hints[hintKey()] && hintNext() <= X.hints[hintKey()].length;
 const hinting = () => S.step > 3 && !!S.flags.told && hintLeft();   // the hunter has explained the puzzle and has hints left
-const hintText = (t, n = hintNext()) => t.replaceAll("{n}", n).replaceAll("{min}", `${n} minute${n === 1 ? "" : "s"}`);
+const hintText = (t, n = hintNext()) => { const c = X.hint.minutes[n - 1]; return t.replaceAll("{n}", n).replaceAll("{cost}", c).replaceAll("{min}", `${c} minute${c === 1 ? "" : "s"}`); };
 function offerHints() { S.flags.told = true; save(); drawChoices(); }
 function askHint(give) {
-  const n = hintNext(), b = win("hint", X.hint.title, { w: 430, top: true, x: Math.max(10, Math.min((W() - 430) / 2, W() - (S.step === 2 ? 900 : 440))) }); if (!b) return;
+  const n = hintNext(), key = hintKey(), b = win("hint", X.hint.title, { w: 430, top: true, x: Math.max(10, Math.min((W() - 430) / 2, W() - (S.step === 2 ? 900 : 440))) }); if (!b) return;
   const row = el("div", "row"), yes = el("button", "", X.hint.yes), no = el("button", "", X.hint.no), rules = el("div"); rules.append(...X.hint.rules.map(t => el("div", "", t)));
   no.onclick = () => closeWin("hint");
-  yes.onclick = () => { closeWin("hint"); if (hintNext() !== n || !hintLeft()) return; S.hints[S.step] = n; save(); give(X.hints[S.step][n - 1].text, n); };
+  yes.onclick = () => { closeWin("hint"); if (hintKey() !== key || hintNext() !== n || !hintLeft()) return; S.hints[key] = n; save(); give(X.hints[key][n - 1].text, n); };
   row.style.justifyContent = "center"; row.append(yes, no); b.classList.add("pad"); b.append(rules, el("b", "", hintText(X.hint.sure)), row);
 }
 
@@ -198,7 +200,7 @@ function zoomOpen(w, then) {
   setTimeout(() => { g.remove(); w.style.visibility = ""; then(); }, T.windowZoom);
 }
 // The text box is only there while the register puzzle is waiting for an answer
-const canType = who => who === "hunter" && S.step === 4 && S.ready && !S.flags.solved;
+const canType = who => who === "hunter" && S.step === 4 && S.ready && !S.flags.solved && !testing;
 function openChat(who) {
   const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: who === "ceo" ? 140 : 172, y: who === "ceo" ? 14 : 58, w: 600, h: 572, resize: true });
   if (b) {
@@ -242,7 +244,7 @@ async function converse(who, items) {
   for (const i of items) { if (typeof i === "string") lines.push(i); else { await flush(); await ask(who, i.options); } }
   await flush();
 }
-let puzzled = false;
+let puzzled = false, testing = false;
 // Hunter only understands register answers. Real answers from other puzzles get no reply, so nobody thinks they are wrong
 function confused(t) {
   const flat = x => x.toLowerCase().replace(/[^a-z0-9]/g, ""), said = flat(t), team = X.teams[TEAM];
@@ -253,11 +255,30 @@ function playerSays(who, t, typed = false) {
   add(who, "me", t); playSound("sent");
   if (S.step === 5 && looksLikePassword(t)) { S.attempt = t + " (typed in chat)"; save(); im(who, X.wrongBox).then(() => { if (who === "ceo") setTimeout(() => sign("ceo", false), T.chatGap * 2); }); return; }
   if (who !== "hunter") return;
+  if (testing) return;
   const got = S.step === 4 && !S.flags.solved ? readRegisters(t) : null;
   if (!got) { if (typed && on.hunter) confused(t); return; }
   S.attempt = got; save();
-  if (got === ME.registers) { S.flags.solved = true; goTo(5); } else im("hunter", X.hunter.registersWrong);
+  connectionTest(got === ME.registers);
 }
+// An antenna pings a satellite. The right registers cut the connection, so for the team a failed connection is the good result
+async function connectionTest(right) {
+  testing = true; drawChoices(); closeWin("contest"); const c = X.connection, b = win("contest", c.title, { w: 520, close: false, top: true });
+  const sky = el("div", "sky"), stat = el("div", "constat"), big = el("b"), small = el("div"); sky.innerHTML = SKY; stat.append(big, small); b.append(sky, stat);
+  for (const t of c.status) { big.textContent = t; playSound("keySoft"); await wait(T.connectTest / c.status.length); }
+  sky.classList.add(right ? "cut" : "linked"); stat.classList.add(right ? "good" : "bad"); [big.textContent, small.textContent] = right ? c.right : c.wrong; playSound(right ? "ding" : "error");
+  await wait(T.connectResult); closeWin("contest"); testing = false;
+  if (right) { S.flags.solved = true; goTo(5); } else { drawChoices(); im("hunter", X.hunter.registersWrong); }
+}
+const SKY = `<svg viewBox="0 0 520 260" aria-hidden="true">
+  <g fill="#fff"><circle cx="40" cy="40" r="1.5"/><circle cx="110" cy="90" r="1"/><circle cx="170" cy="30" r="1.5"/><circle cx="235" cy="70" r="1"/><circle cx="300" cy="24" r="1.5"/><circle cx="340" cy="110" r="1"/><circle cx="490" cy="130" r="1.5"/><circle cx="60" cy="130" r="1"/><circle cx="250" cy="150" r="1"/><circle cx="480" cy="24" r="1"/><circle cx="380" cy="170" r="1.5"/></g>
+  <path d="M0 260V228Q90 196 210 226T520 222V260Z" fill="#1d5c2a"/>
+  <line class="beam" x1="132" y1="142" x2="398" y2="72"/>
+  <circle class="ping" r="7"/>
+  <g class="dish"><path d="M96 214L108 160L120 214M100 196H116" fill="none" stroke="#c9c9c9" stroke-width="5"/><g transform="rotate(-15 108 154)"><path d="M118 116A40 40 0 0 0 118 192Q104 154 118 116Z" fill="#e6e6e6" stroke="#777" stroke-width="2"/><path d="M110 154H136" stroke="#777" stroke-width="3"/><circle cx="138" cy="154" r="5" fill="#d33"/></g></g>
+  <g class="sat" stroke="#222" stroke-width="1.5"><g transform="rotate(-15 424 64)"><rect x="372" y="50" width="34" height="28" fill="#3b6fd4"/><rect x="442" y="50" width="34" height="28" fill="#3b6fd4"/><path d="M383 50V78M394 50V78M453 50V78M464 50V78M372 64H406M442 64H476" stroke="#9fc0ff"/><rect x="408" y="44" width="32" height="40" fill="#d8d8d8"/><path d="M412 84A12 9 0 0 0 436 84Z" fill="#f0c040"/></g></g>
+  <g class="nope" stroke="#ff4040" stroke-width="12" stroke-linecap="round"><path d="M245 87L285 127M285 87L245 127"/></g>
+</svg>`;
 // The folder letters in any order, or one long word made only of those letters
 function looksLikePassword(t) {
   const sort = x => [...x].sort().join(""), pw = ANSWERS.folderPassword.replace(/[^a-z]/g, ""), raw = t.toLowerCase().trim(), bare = raw.replace(/[^a-z]/g, "");
@@ -313,7 +334,7 @@ function openFileSystem() {
   b.classList.add("pad"); const f = el("form", "row"), i = field("Password"), e = el("div", "err"); f.append(i.node, el("button", "", "OK"));
   b.append(el("div", "", X.denied.text), f, e); i.focus();
   f.onsubmit = ev => {
-    ev.preventDefault(); const t = i.value.replace(/\s/g, "").toLowerCase(); if (!t) return; S.attempt = t; save(); i.select();
+    ev.preventDefault(); const t = i.value.toLowerCase().replace(/[^a-z0-9]/g, ""); if (!t) return; S.attempt = t; save(); i.select();
     if (t === ANSWERS.folderPassword) return goTo(6);
     playSound("error"); e.textContent = X.denied.title; say("bugAngry", t === ANSWERS.folderDecoy ? X.bugDecoy : X.bugWrong);
   };
@@ -331,7 +352,7 @@ function openFile(f, n) {
   if (f.app) return f.app === "mines" ? openMines() : openBuddies();
   if (f.picture != null) {
     const b = win("pic-" + n, n, { w: 460, h: Math.min(625, H() - 60), x: Math.min(700, W() - 470) }); if (b) { const i = el("img", "pic"); i.src = IMAGES.sexyBugs[f.picture]; i.alt = n; b.append(i); }
-    if (!S.pics.includes(n)) { const line = X.hunter.pictures[S.pics.length]; S.pics.push(n); save(); if (line) im("hunter", [line]).then(() => backOnTrack(S.pics.length)); } return;
+    if (!S.pics.includes(n)) { const lines = X.hunter.pictures[S.pics.length]; S.pics.push(n); save(); if (lines) im("hunter", lines).then(() => backOnTrack(S.pics.length)); } return;
   }
   if (f.image) { const b = win("img-" + n, n, { w: f.tall ? 600 : 560, h: Math.min(f.tall ? 940 : 530, H() - 60), x: f.tall ? Math.max(10, W() - 620) : 40, y: 20 }); if (b) { const i = el("img", "pic"); i.src = f.image; i.alt = n; b.append(i); } return; }
   if (f.text === "SECRET") return S.step === 6 ? goTo(7) : note();
@@ -422,10 +443,10 @@ const STEPS = {
       await say("bugAngry", X.bugCockroach); await im("hunter", X.hunter.mantis);
     }
     clearPopups(); note(); chats(); done(); offerHints();
-    if (!S.flags.decoded) { await ask("hunter", [X.hunter.decoded], true); S.flags.decoded = true; save(); }
+    if (!S.flags.decoded) { await ask("hunter", [X.hunter.decoded], true); S.flags.decoded = true; save(); closeWin("hint"); drawChoices(); }
     if (!S.flags.seek) { await im("hunter", X.hunter.regulator); S.flags.seek = true; save(); }
-    if (!S.flags.found) { await ask("hunter", [X.hunter.found], true); S.flags.found = true; save(); }
-    if (!S.flags.placed) { await im("hunter", X.hunter.place); S.flags.placed = true; save(); }
+    if (!S.flags.found) { await ask("hunter", [X.hunter.found]); S.flags.found = true; save(); }
+    if (!S.flags.placed) { await im("hunter", X.hunter.place); S.flags.placed = true; save(); drawChoices(); }
   },
   async 9(resume) {
     done(); if (resume) chats(); else { playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }
@@ -437,7 +458,7 @@ const STEPS = {
 };
 const clearPopups = () => [...wins.keys()].filter(k => k.startsWith("pop")).forEach(closeWin);
 function goTo(n, resume = false) {
-  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; talking = false; choices = null; skip = () => {}; calm = puzzled = false; stepIn = null;
+  n = Math.max(1, Math.min(FINALE, n)); epoch++; imQ = Promise.resolve(); sayQ = Promise.resolve(); idle = null; talking = false; choices = null; skip = () => {}; calm = puzzled = testing = false; stepIn = null;
   if (!resume) { const t = Date.now(); if (S.began) S.times[S.step] = (S.times[S.step] || 0) + t - (S.stepAt || S.began); S.stepAt = t; }
   if (!resume) S.base = copy(S.logs); else if (!S.ready) S.logs = copy(S.base);
   if (!resume || !S.ready) { S.ready = false; S.flags = {}; } S.flags.loading = false; const ready = resume && S.ready; S.step = n;
@@ -516,8 +537,8 @@ const commands = {
   cdRight: only([2], () => S.flags.loading ? "A CD is already loading" : S.flags.cd ? "The right CD is already in" : void loadCD(true), "Not on the CD step"),
   cdWrong: only([2], () => S.flags.loading ? "A CD is already loading" : S.flags.cd ? "The right CD is already in" : void loadCD(false), "Not on the CD step"),
   shock: only([4], shock, "Not on the registers step"),
-  again: only([7], () => { deliver("hunter", X.hunter.again[0]); }, "Not on the popups step"),
-  louder: only([7], () => { deliver("hunter", X.hunter.louder[0]); }, "Not on the popups step"),
+  again: only([7], () => { X.hunter.again.forEach(t => deliver("hunter", t)); }, "Not on the popups step"),
+  louder: only([7], () => { X.hunter.louder.forEach(t => deliver("hunter", t)); }, "Not on the popups step"),
   cleared: only([7], () => goTo(8), "Not on the popups step"),
   mantis: only([8], () => goTo(9), "Not on the map step"),
   finale: () => goTo(FINALE),
@@ -532,7 +553,7 @@ const commands = {
   reset: () => { S = { ...blank(), name: S.name }; localStorage.setItem(SAVE, JSON.stringify(S)); setTimeout(() => location.reload(), 400); }
 };
 const acks = new Map();
-function report() { if (ME) send("state", { team: TEAM, name: S.name, aim: aim(), step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
+function report() { if (ME) send("state", { team: TEAM, name: S.name, aim: aim(), step: S.step, ready: S.ready, powered, sound: soundOK(), attempt: S.attempt, cd: !!S.flags.cd, loading: !!S.flags.loading, clock: now().toLocaleTimeString("en-US"), hints: S.hints, hintKey: hintKey(), used: hintsUsed(), penalty: clock(penalty()), time: clock(played()), score: clock(played() + penalty()), tail: S.tail }); }
 const send = connectRoom((type, d, id) => {
   if (!ME) return; if (type === "hello") return report();
   if (type !== "cmd" || (d.team && d.team !== TEAM)) return;

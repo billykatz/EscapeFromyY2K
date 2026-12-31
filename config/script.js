@@ -31,12 +31,13 @@ window.SCRIPT = {
     cdRight: "Great job, that looks like the correct CD. Now double-click it to run the software.",
     cdWrong: "Oof, that is not the correct CD. Try again and make it fast."
   },
-  // Hints the players ask for. {n} is the hint number, {min} is the minutes it costs. The hints themselves are in "hints" below.
+  // Hints the players ask for. {n} is the hint number, {min} is the minutes it costs, from "minutes" (1st, 2nd and 3rd hint). The hints themselves are in "hints" below.
   hint: {
+    minutes: [1, 1, 2],
     ask: "Can I have a hint?", askMore: "Can I have another hint?",   // Mr. Staples
-    button: "Hint {n} of 3 (+{n} min)",                               // l337BugHun73r
+    button: "Hint {n} of 3 (+{cost} min)",                               // l337BugHun73r
     title: "Need a hint?",
-    rules: ["Each puzzle has three hints.", "The 1st hint adds 1 minute to your final score.", "The 2nd hint adds 2 minutes.", "The 3rd hint adds 3 minutes."],
+    rules: ["Each puzzle has three hints.", "The 1st hint adds 1 minute to your final score.", "The 2nd hint adds 1 more minute.", "The 3rd hint adds 2 more minutes."],
     sure: "Do you really want hint {n}? It will add {min} to your final score.",
     yes: "Yes, give me the hint", no: "No, never mind", label: "Hint {n}:"
   },
@@ -71,7 +72,9 @@ window.SCRIPT = {
     // { options: [...] } pauses the chat until the team clicks one of the replies
     registers: [
       "Hey, my system just picked up the Y2K bug on your computer...",
-      "**Sigh** its ok, it isnt too late to stop it but ill need your help",
+      "I'm a hacker that has been trying to track down this bug for months",
+      "**sigh**", "(-_-)",
+      "its ok, it isnt too late to stop it but ill need your help",
       "You'll need to air gap your computer by disconnecting from the world wide web",
       { options: ["What's an air gap?"] },
       "Air gap means to contain the bug to your computer only.",
@@ -82,18 +85,18 @@ window.SCRIPT = {
       { options: ["ok we got it."] },
       "You need to tell me the order of your registers so I can reverse engineer their memory address",
       "On the circuit board you will find the numbers 1, 2, 3, and 4. And the letters A, B, C, and D. Without touching the wires tell me which letters go with 1, 2, 3, 4 by typing them in the respective order into this chat.",
-      "Do it quickly! The bug is trying to escape."
+      "Do it quickly! The bug is trying to escape.", ":-O"
     ],
-    registersWrong: ["... I'm still able to get a ping from the outside network, those weren't the right combinations. Try again."],
+    registersWrong: ["... I'm still able to get a ping from the outside network, those weren't the right combinations. Try again.", ":-("],
     confused: ["im not sure what that means"],   // they typed something that is not an answer
-    shock: ["I told you not to touch the wires- careful you might blow the whole circuit if you do that again."],
-    registersRight: ["excellent, the addresses are now self referential which means you can still access the OPP intranet but your machine is air gapped. Great job!"],
-    escaped: ["This bug has a serious complex.", "But great job", "it looks like it escaped into the File System go after it!"],
-    denied: ["Ah crap. You'll need to find the password. Knowing OPP it is probably written down somewhere in their physical files. Find all the {color} folders."],
-    unlocked: ["grats! Ok now go in there and find something that can help us destroy this bug!",
+    shock: ["I told you not to touch the wires- careful you might blow the whole circuit if you do that again.", ">:-("],
+    registersRight: ["excellent, the addresses are now self referential which means you can still access the OPP intranet but your machine is air gapped. Great job!", ":-D"],
+    escaped: ["This bug has a serious complex.", "(o_O)", "But great job", "it looks like it escaped into the File System go after it!"],
+    denied: ["Ah crap.", ":-/", "You'll need to find the password. Knowing OPP it is probably written down somewhere in their physical files. Find all 12 {color} folders."],
+    unlocked: ["grats!", "\\o/", "Ok now go in there and find something that can help us destroy this bug!",
       "Look for breadcrumbs that it left- usually bugs leave their fingerprints everywhere"],
-    pictures: ["umm wtf is that??", "Are you looking at bug porn?", "What kind of exterminators are you?"],   // one for each new picture they open
-    picturesAfter: ["can we get back on track here?"],                                                       // 5 seconds after the last one
+    pictures: [["umm wtf is that??", "O_o"], ["Are you looking at bug porn?", ":-O"], ["What kind of exterminators are you?", "(>_<)"]],   // one for each new picture they open
+    picturesAfter: ["can we get back on track here?", "(-_-)"],                                                       // 5 seconds after the last one
     popups: ["Quick you need to clear all those pop ups"],
     popupsHow: "How?",
     popupsAsked: [      // they pressed "How?"
@@ -111,26 +114,31 @@ window.SCRIPT = {
       "Say \"{phrase}\""
     ],
     again: ["Again, everyone with gusto!"],
-    louder: ["One more time. EVEN LOUDER!!!!"],
-    mantis: ["Wow maybe the CEO was smart for getting ACTUAL exterminators!",
-      "You'll need to unleash the ultimate bug killing bug, the praying mantis.",
+    louder: ["One more time. EVEN LOUDER!!!!", "\\m/ (>_<) \\m/"],
+    mantis: ["Wow maybe the CEO was smart for getting ACTUAL exterminators!", ":-P",
+      "You'll need to unleash the ultimate bug-killing bug, the praying mantis.",
       "That file the bug didn't want you to see is still open. Start there",
       "tell me when you decode that cipher!!!"],
     decoded: "we decoded it",
     regulator: ["ok now you need to locate the wavelength regulator", "its a computer crystal tube. we need it to configure the mainframe properly so it will accept the praying mantis program", "tell me when you find it"],
-    found: "we found it",
+    found: "we found it!!",
     place: ["perfect! now place it in the main frame computer", "so we can encode the praying mantis program correctly",
-      "then say the voice authorization code out loud to unleash the mantis!"],
-    waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready!"],
+      "then say the voice authorization code out loud to unleash the mantis!", "B-)"],
+    waiting: ["omg it worked!!", "\\o/", "the mantis program is running!!", "hang tight till the other teams are ready!"],
     // Questions they can ask while they wait
     afterMantis: [
       { say: "So who are you?", reply: ["Oh im a bug hunter, kinda like you all, but I hunt digital bugs"] },
-      { say: "What is the praying mantis?", reply: ["oh it is a program to fight against trojan horse bugs. It is also a kick ass insect. We need both right now"] },
+      { say: "What is the praying mantis?", reply: ["oh it is a program to fight against trojan horse bugs. It is also a kick ass insect. We need both right now", "B-)"] },
       { say: "How did we do?", reply: ["You did great! You finished in {time}, used {clues}, and spent this much time in each section:\n\n{sections}\n\nHint penalty: +{penalty}\nFinal score: {score}"] }
     ]
   },
   // Names used in the "How did we do?" list, by step
   sections: { 1: "Logging in", 2: "Finding the right CD", 3: "Scan and the CEO", 4: "Registers", 5: "File System password", 6: "Searching the files", 7: "Pop ups", 8: "Secret message and mantis" },
+  // The antenna and satellite test, after they type a register order. The right order cuts the computer off, the wrong one leaves it online.
+  connection: {
+    title: "Internet Connection Test", status: ["Raising antenna...", "Looking for satellite...", "Sending ping...", "Waiting for reply..."],
+    right: ["CONNECTION FAILED", "Air gap complete. The bug can't get out!"], wrong: ["CONNECTION SUCCESSFUL", "No air gap. The bug can still get out!"]
+  },
   disconnected: { title: "Dial-Up Networking", text: "Connection to the Internet has been lost. Intranet: OK" },
   bugNoInternet: [
     "ROFL!! You think no internet is your ally? But you merely adopted to no internet. I was born in it, molded by it.",
@@ -155,6 +163,7 @@ window.SCRIPT = {
   finale: { end: ["THE Y2K BUG", "IS DEAD!", "HAPPY NEW", "YEAR 2000"], crunch: "CRUNCH!", burp: "*burp*", replay: "Replay animation" },
 
   // Hints by step, easiest first. Players can ask for the ones in steps 2, 4, 5, 6 and 8 (three each).
+  // 8 is the T9 message, until they say they decoded it. "8b" is the authorization code, once they have found and placed the regulator.
   // The runner page has buttons for all of them. "from" is hunter, ceo, bug or staples. {first} is the letter that goes with 1.
   hints: {
     1: [{ from: "staples", text: "Psst! That little eye button shows what you are really typing." },
@@ -173,19 +182,24 @@ window.SCRIPT = {
         { from: "hunter", text: "its in Data > Documents and its name is all numbers. open it!" }],
     8: [{ from: "hunter", text: "bugs speak multiple languages- we may need to translate what it says" },
         { from: "hunter", text: "that file has an encrypted message, you may need an old phone to translate it" },
-        { from: "hunter", text: "IN the mainframe computer?? didnt you find a screwdriver" }]
+        { from: "hunter", text: "IN the mainframe computer?? didnt you find a screwdriver" }],
+    "8b": [{ from: "hunter", text: "did you find the authorization code? it should be 3 letters" },
+        { from: "hunter", text: "why was the auth code paper burnt? maybe you need to heat it up again?" },
+        { from: "hunter", text: "heat up the paper to reveal the full authorization code" }]
   },
 
   // What the runner reads or does at each step. Shown only on the runner page.
   runner: {
     call: ["Hello? Yes, Hi this is Madison Porter from Olly and Porter Press. We are a publishing press and we are digitizing all training materials for companies across the US.",
-      "Apparently there is some big bug in our warehouse or data warehouse- something like that. I don't exactly know but I know how to find good talent and I know you are great exterminators.",
-      "Do me a favor and come to our office ASAP to dispatch this bug. We have a big shipment going out in the New Year and I can't have this infestation delaying it."],
+      "Apparently there is some big bug in our warehouse or data warehouse- something like that. I don't exactly. And I can't be bothered to find out, im on my way to a New Years Eve party to welcome the millennium.",
+      "Everything is talking about this bug so how lucky am I that four of the best exterminator teams were available with such late notice",
+      "Do me a favor and come to our office ASAP to dispatch this bug. We have a big shipment going out in the New Year and I can't have this infestation delaying it.",
+      "Okay, ciao for now"],
     1: "They have the envelope. The password is right but the keyboard types the wrong letters.",
     2: "Wait for them to put a CD in the computer, then press Right CD or Wrong CD. Their CD is {cd}.",
     3: "Plays by itself. They double-click the CD, then answer the CEO.",
-    4: "They click through the hunter's questions and find the networking chip by the mainframe computer. Then they type the register order into chat: {registers}. Press Shock if they touch the wires.",
-    5: "They double-click File System, then sort the {color} folders newest to oldest.",
+    4: "They click through the hunter's questions and find the networking chip by the mainframe computer. Then they type the register order into chat: {registers}. The right order makes the connection test fail, which is what they want. Press Shock if they touch the wires.",
+    5: "They double-click File System, then sort the 12 {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
     7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They press How? (or get told that closing windows won't work), click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
     8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, find the wavelength regulator and press \"we found it\". The hunter tells them to place it in the main frame computer. The box also has their voice authorization code, {code}: the middle letter is written, the other two are in lemon juice and show up with heat. Press Mantis summoned when they say it.",

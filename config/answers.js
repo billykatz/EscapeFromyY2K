@@ -8,8 +8,8 @@ window.ANSWERS = {
   "right"
  ],
  "loginKeysToPress": "012pkkuPkkuPcrmDtrr345",
- "folderPassword": "!oppisthebest!",
- "folderDecoy": "!thebestisopp!",
+ "folderPassword": "oppisthebest",
+ "folderDecoy": "thebestisopp",
  "t9FileName": "36685665",
  "t9Message": "Screw them. They can't find the file. It is IN the mainframe computer!",
  "t9Code": "7777 222 777 33 9 / 8 44 33 6 . / 8 44 33 999 / 222 2 66 ' 8 / 333 444 66 3 / 8 44 33 / 333 444 555 33 . / 444 8 / 444 7777 / 444 66 / 8 44 33 / 6 2 444 66 333 777 2 6 33 / 222 666 6 7 88 8 33 777 !",
@@ -23,12 +23,6 @@ window.ANSWERS = {
    "registers": "BDAC",
    "correctCD": 12,
    "folders": [
-    {
-     "name": "Accounts Payable Basics",
-     "created": "1999-10-03",
-     "label": "Oct 3, 1999",
-     "letter": "!"
-    },
     {
      "name": "Key Card Etiquette",
      "created": "1999-09-15",
@@ -100,12 +94,6 @@ window.ANSWERS = {
      "created": "1997-05-13",
      "label": "May 13, 1997",
      "letter": "t"
-    },
-    {
-     "name": "Notary Scheduling",
-     "created": "1997-03-29",
-     "label": "Mar 29, 1997",
-     "letter": "!"
     }
    ]
   },
@@ -116,12 +104,6 @@ window.ANSWERS = {
    "registers": "CADB",
    "correctCD": 13,
    "folders": [
-    {
-     "name": "Aisle Width Regulations",
-     "created": "1999-10-30",
-     "label": "Oct 30, 1999",
-     "letter": "!"
-    },
     {
      "name": "Kiosk Maintenance",
      "created": "1999-10-21",
@@ -193,12 +175,6 @@ window.ANSWERS = {
      "created": "1997-04-07",
      "label": "Apr 7, 1997",
      "letter": "t"
-    },
-    {
-     "name": "Nametag Placement",
-     "created": "1997-03-11",
-     "label": "Mar 11, 1997",
-     "letter": "!"
     }
    ]
   },
@@ -209,12 +185,6 @@ window.ANSWERS = {
    "registers": "CDBA",
    "correctCD": 14,
    "folders": [
-    {
-     "name": "Napkin Forecasting",
-     "created": "1999-06-26",
-     "label": "Jun 26, 1999",
-     "letter": "!"
-    },
     {
      "name": "Keyboard Dusting",
      "created": "1999-05-12",
@@ -286,12 +256,6 @@ window.ANSWERS = {
      "created": "1997-03-29",
      "label": "Mar 29, 1997",
      "letter": "t"
-    },
-    {
-     "name": "Adhesive Tape Overview",
-     "created": "1997-02-12",
-     "label": "Feb 12, 1997",
-     "letter": "!"
     }
    ]
   },
@@ -302,12 +266,6 @@ window.ANSWERS = {
    "registers": "DCAB",
    "correctCD": 16,
    "folders": [
-    {
-     "name": "Asphalt Curing Times",
-     "created": "1999-09-24",
-     "label": "Sep 24, 1999",
-     "letter": "!"
-    },
     {
      "name": "Kerning for Managers",
      "created": "1999-09-06",
@@ -379,12 +337,6 @@ window.ANSWERS = {
      "created": "1997-07-24",
      "label": "Jul 24, 1997",
      "letter": "t"
-    },
-    {
-     "name": "Nozzle Classification",
-     "created": "1997-04-25",
-     "label": "Apr 25, 1997",
-     "letter": "!"
     }
    ]
   }

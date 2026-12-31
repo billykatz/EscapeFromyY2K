@@ -25,6 +25,8 @@ window.TIMING = {
   transform: 1600,             // stapler turns into the bug
   bugSlideOut: 1100,           // the bug drops off the bottom of the screen
   bugIntoFolder: 1500,
+  connectTest: 6000,           // antenna looks for the satellite...
+  connectResult: 4000,         // ...and shows if it got through
   disconnect: 2500,
   noteBeforeBug: 3500,         // T9 file is open before the Bug notices
   picturesAfter: 5000,         // Hunter's "back on track" message after the last new picture

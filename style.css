@@ -77,3 +77,11 @@ input{padding:7px;outline:none;min-width:0}
 #boot b{color:#fff}
 .glitch{animation:gl 1s steps(1) infinite}
 @keyframes gl{0%{filter:hue-rotate(80deg)}20%{margin-left:-22px;filter:hue-rotate(80deg) saturate(2)}40%{margin-left:16px;clip-path:inset(12% 0 0 0)}60%{margin-left:-9px;filter:hue-rotate(200deg);clip-path:inset(0 0 22% 0)}80%{margin-left:26px;filter:contrast(1.8)}}
+
+/* antenna and satellite test */
+.sky{background:linear-gradient(#050a2a,#1b2c6b);margin:8px 8px 0}.sky svg{display:block;width:100%}
+.beam{stroke:#7df9ff;stroke-width:3;stroke-dasharray:4 14;opacity:.45}.ping{fill:#fff48a;offset-path:path("M132 142L398 72");animation:ping 1.5s linear infinite}@keyframes ping{0%{offset-distance:0%;opacity:1}85%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.sat{animation:drift 3s ease-in-out infinite alternate}@keyframes drift{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+.nope{display:none}.sky.cut .nope{display:block}.sky.cut .ping,.sky.cut .beam{display:none}.sky.cut .sat{opacity:.35}
+.sky.linked .beam{stroke:#ff5252;stroke-dasharray:none;stroke-width:5;opacity:1}.sky.linked .ping{animation-duration:.5s;animation-direction:alternate}
+.constat{text-align:center;padding:12px;min-height:74px}.constat b{display:block;font-size:20px}.constat.good b{color:#006400}.constat.bad b{color:#b00000}

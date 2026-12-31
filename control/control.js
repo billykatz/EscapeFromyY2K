@@ -43,9 +43,9 @@ for (const a of ANSWERS.teams) {
     t.score.textContent = (d.step >= 9 ? `Time ${d.time}, final score ${d.score}. ` : "") + (d.used ? `Hints asked for: ${d.used} (+${d.penalty})` : ""); t.score.hidden = !t.score.textContent;
     const end = t.log.scrollHeight - t.log.scrollTop - t.log.clientHeight < 30;
     t.log.replaceChildren(...d.tail.map(m => { const r = el("div", m.me ? "me" : ""); r.append(el("b", "", (m.me ? d.aim || "Team" : WHO[m.who]) + ": "), m.text); return r; })); if (end) t.log.scrollTop = 1e9;
-    const got = d.hints?.[d.step] || 0, key = d.step + ":" + got; if (t.key === key) return; t.key = key;
+    const set = d.hintKey ?? d.step, got = d.hints?.[set] || 0, key = d.step + ":" + set + ":" + got; if (t.key === key) return; t.key = key;
     t.main.replaceChildren(...(MAIN[d.step] || []).map(([x, c]) => button(x, () => cmd(n, { do: c }), "main")));
-    const h = X.hints[d.step] || []; t.hints.replaceChildren(...(h.length ? [el("div", "lab", "Hints (free when you send them)")] : []), ...h.map((q, i) => button((i < got ? "✓ " : "") + fill(q.text), () => cmd(n, { do: "say", who: q.from, text: q.text }))));
+    const h = X.hints[set] || []; t.hints.replaceChildren(...(h.length ? [el("div", "lab", "Hints (free when you send them)")] : []), ...h.map((q, i) => button((i < got ? "✓ " : "") + fill(q.text), () => cmd(n, { do: "say", who: q.from, text: q.text }))));
   };
   t.tab = button(`Team ${n}`, () => pick(n)); t.tab.style.setProperty("--c", a.hex); $("tabs").append(t.tab);
 }
