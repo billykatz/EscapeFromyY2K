@@ -6,7 +6,7 @@ const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
 for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty("--" + k, v);
-const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, first: ME.registers[0] })[k] ?? m);
+const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, code: X.teams[TEAM].code, first: ME.registers[0] })[k] ?? m);
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const copy = o => JSON.parse(JSON.stringify(o));
 
@@ -197,9 +197,8 @@ function zoomOpen(w, then) {
   g.animate([at((r.left - s.left) / scale, (r.top - s.top) / scale, r.width / scale), at(w.offsetLeft, w.offsetTop, w.offsetWidth)], { duration: T.windowZoom, easing: "steps(10)", fill: "both" });
   setTimeout(() => { g.remove(); w.style.visibility = ""; then(); }, T.windowZoom);
 }
-// The text box is only there while the hunter is waiting for the registers or the regulator's serial number
-const wantsSerial = () => S.step === 8 && !!S.flags.serialAsked && !S.flags.serialDone;
-const canType = who => who === "hunter" && ((S.step === 4 && S.ready && !S.flags.solved) || wantsSerial());
+// The text box is only there while the register puzzle is waiting for an answer
+const canType = who => who === "hunter" && S.step === 4 && S.ready && !S.flags.solved;
 function openChat(who) {
   const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: who === "ceo" ? 140 : 172, y: who === "ceo" ? 14 : 58, w: 600, h: 572, resize: true });
   if (b) {
@@ -245,19 +244,15 @@ async function converse(who, items) {
 }
 let puzzled = false;
 // Hunter only understands register answers. Real answers from other puzzles get no reply, so nobody thinks they are wrong
-function confused(t, lines = X.hunter.confused) {
+function confused(t) {
   const flat = x => x.toLowerCase().replace(/[^a-z0-9]/g, ""), said = flat(t), team = X.teams[TEAM];
-  if (puzzled || (said.length > 5 && [team.yell, team.mantis, ANSWERS.t9Message].some(a => flat(a).includes(said) || said.includes(flat(a))))) return;
-  puzzled = true; im("hunter", lines).then(() => puzzled = false);
+  if (puzzled || (said.length > 5 && [team.yell, ANSWERS.t9Message].some(a => flat(a).includes(said) || said.includes(flat(a))))) return;
+  puzzled = true; im("hunter", X.hunter.confused).then(() => puzzled = false);
 }
 function playerSays(who, t, typed = false) {
   add(who, "me", t); playSound("sent");
   if (S.step === 5 && looksLikePassword(t)) { S.attempt = t + " (typed in chat)"; save(); im(who, X.wrongBox).then(() => { if (who === "ceo") setTimeout(() => sign("ceo", false), T.chatGap * 2); }); return; }
   if (who !== "hunter") return;
-  if (typed && wantsSerial()) {
-    if (!readSerial(t)) return confused(t, X.hunter.serialWrong);
-    S.attempt = t; S.flags.serialDone = true; save(); drawChoices(); im("hunter", X.hunter.serialRight); return;
-  }
   const got = S.step === 4 && !S.flags.solved ? readRegisters(t) : null;
   if (!got) { if (typed && on.hunter) confused(t); return; }
   S.attempt = got; save();
@@ -275,13 +270,6 @@ function readRegisters(t) {
     : [...t.matchAll(/([1-4])?[^A-Z0-9]*(?:IS|TO|GOES TO)?[^A-Z0-9]*(?<![A-Z])([ABCD])(?![A-Z])/g)].map(m => [m[1], m[2]]);
   if (p.length === 4) { if (p.every(q => q[0])) p.sort((a, b) => a[0] - b[0]); return p.map(q => q[1]).join(""); }
   return /^[ABCD]{4}$/.test(bare) ? bare : null;
-}
-
-// Understands "K7", "k-7" and "the serial is K7". With no serial set for the team, any 2 characters will do
-function readSerial(t) {
-  const flat = x => x.toUpperCase().replace(/[^A-Z0-9]/g, ""), want = flat(X.teams[TEAM].serial), words = t.split(/[^A-Za-z0-9]+/);
-  if (want) return flat(t) === want || words.some(w => flat(w) === want);
-  return (flat(t).length === 2 && !/^(OK|NO|HI|YO|UM|UH)$/.test(flat(t))) || words.some(w => /^([A-Z]{2}|[A-Za-z]\d|\d[A-Za-z]|\d\d)$/.test(w) && !/^(OK|NO|HI|IT|IS)$/.test(w));
 }
 
 /* ---------- big effects ---------- */
@@ -435,7 +423,9 @@ const STEPS = {
     }
     clearPopups(); note(); chats(); done(); offerHints();
     if (!S.flags.decoded) { await ask("hunter", [X.hunter.decoded], true); S.flags.decoded = true; save(); }
-    if (!S.flags.serialAsked) { await im("hunter", X.hunter.regulator); S.flags.serialAsked = true; save(); drawChoices(); }
+    if (!S.flags.seek) { await im("hunter", X.hunter.regulator); S.flags.seek = true; save(); }
+    if (!S.flags.found) { await ask("hunter", [X.hunter.found], true); S.flags.found = true; save(); }
+    if (!S.flags.placed) { await im("hunter", X.hunter.place); S.flags.placed = true; save(); }
   },
   async 9(resume) {
     done(); if (resume) chats(); else { playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }

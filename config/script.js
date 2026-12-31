@@ -1,14 +1,14 @@
-// Every line of text. {color}, {team}, {phrase} and {mantis} are filled in per team.
+// Every line of text. {color}, {team}, {phrase} and {code} are filled in per team.
 window.SCRIPT = {
   company: "Olly & Porter Press",
   short: "OPP",
   playerName: "Exterminators",   // chat name until the runner enters a team name
-  // serial: the 2 characters on that team's wavelength regulator. While it is "", the hunter accepts any 2 characters.
+  // code: the voice authorization code in the box. The middle letter is written, the outer two are in lemon juice and show up with heat.
   teams: {
-    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!", serial: "83" },
-    2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis", serial: "32" },
-    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy", serial: "91" },
-    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)", serial: "76" }
+    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", code: "KIP" },
+    2: { yell: "AFGHANISTAN BANANASTAND", code: "FJR" },
+    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", code: "CNI" },
+    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", code: "ZLH" }
   },
   login: {
     title: "OPP Data Warehouse", user: "exterminator{team}",   // or the team name, once the runner enters one
@@ -117,9 +117,10 @@ window.SCRIPT = {
       "That file the bug didn't want you to see is still open. Start there",
       "tell me when you decode that cipher!!!"],
     decoded: "we decoded it",
-    regulator: ["ok once you locate the wavelength regulator", "tell me the 2 character serial number", "so we can encode the praying mantis program correctly"],
-    serialWrong: ["hmm that doesnt look right. I need the 2 character serial number on the wavelength regulator"],
-    serialRight: ["perfect, thats the one", "now we can encode the praying mantis program correctly!"],
+    regulator: ["ok now you need to locate the wavelength regulator", "its a computer crystal tube. we need it to configure the mainframe properly so it will accept the praying mantis program", "tell me when you find it"],
+    found: "we found it",
+    place: ["perfect! now place it in the main frame computer", "so we can encode the praying mantis program correctly",
+      "then say the voice authorization code out loud to unleash the mantis!"],
     waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready!"],
     // Questions they can ask while they wait
     afterMantis: [
@@ -187,7 +188,7 @@ window.SCRIPT = {
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
     7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They press How? (or get told that closing windows won't work), click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
-    8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, then type the wavelength regulator's serial number into chat: {serial}. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
+    8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, find the wavelength regulator and press \"we found it\". The hunter tells them to place it in the main frame computer. The box also has their voice authorization code, {code}: the middle letter is written, the other two are in lemon juice and show up with heat. Press Mantis summoned when they say it.",
     9: "Done. They can ask the hunter questions and see their score while they wait. Start the finale when all four teams are here.",
     10: "Finale is playing. Happy New Year!"
   }
