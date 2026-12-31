@@ -6,7 +6,7 @@ const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
 for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty("--" + k, v);
-const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, turn: X.teams[TEAM].turn, first: ME.registers[0] })[k] ?? m);
+const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, first: ME.registers[0] })[k] ?? m);
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const copy = o => JSON.parse(JSON.stringify(o));
 

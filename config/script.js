@@ -1,15 +1,14 @@
-// Every line of text. {color}, {team}, {phrase}, {mantis} and {turn} are filled in per team.
+// Every line of text. {color}, {team}, {phrase} and {mantis} are filled in per team.
 window.SCRIPT = {
   company: "Olly & Porter Press",
   short: "OPP",
   playerName: "Exterminators",   // chat name until the runner enters a team name
   // serial: the 2 characters on that team's wavelength regulator. While it is "", the hunter accepts any 2 characters.
-  // turn: how far he tells them to rotate it.
   teams: {
-    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!", serial: "", turn: "60 degrees" },
-    2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis", serial: "", turn: "90 degrees" },
-    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy", serial: "", turn: "180 degrees" },
-    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)", serial: "", turn: "-90 degrees" }
+    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!", serial: "83" },
+    2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis", serial: "32" },
+    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy", serial: "91" },
+    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)", serial: "76" }
   },
   login: {
     title: "OPP Data Warehouse", user: "exterminator{team}",   // or the team name, once the runner enters one
@@ -79,7 +78,7 @@ window.SCRIPT = {
       { options: ["Ahhh ok?", "Ok how?"] },
       "Well you need to find the internal networking chip, it should be by the mainframe computer.",
       { options: ["What does it look like?"] },
-      "It should be a brown panel with a bunch of red wires on it",
+      "It should be a brown panel with a bunch of {color} wires on it",
       { options: ["ok we got it."] },
       "You need to tell me the order of your registers so I can reverse engineer their memory address",
       "On the circuit board you will find the numbers 1, 2, 3, and 4. And the letters A, B, C, and D. Without touching the wires tell me which letters go with 1, 2, 3, 4 by typing them in the respective order into this chat.",
@@ -118,9 +117,9 @@ window.SCRIPT = {
       "That file the bug didn't want you to see is still open. Start there",
       "tell me when you decode that cipher!!!"],
     decoded: "we decoded it",
-    regulator: ["ok once you locate the wavelength regulator", "tell me the 2 character serial number", "and I can tell you how to configure it", "so we can encode the praying mantis program correctly"],
+    regulator: ["ok once you locate the wavelength regulator", "tell me the 2 character serial number", "so we can encode the praying mantis program correctly"],
     serialWrong: ["hmm that doesnt look right. I need the 2 character serial number on the wavelength regulator"],
-    serialRight: ["perfect, thats the one", "rotate the wavelength regulator {turn}", "go do it at the main frame!"],
+    serialRight: ["perfect, thats the one", "now we can encode the praying mantis program correctly!"],
     waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready!"],
     // Questions they can ask while they wait
     afterMantis: [
@@ -188,7 +187,7 @@ window.SCRIPT = {
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
     7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They press How? (or get told that closing windows won't work), click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
-    8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, then type the wavelength regulator's serial number into chat: {serial}. The hunter tells them to rotate it {turn}, and they do that at the main frame. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
+    8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, then type the wavelength regulator's serial number into chat: {serial}. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
     9: "Done. They can ask the hunter questions and see their score while they wait. Start the finale when all four teams are here.",
     10: "Finale is playing. Happy New Year!"
   }

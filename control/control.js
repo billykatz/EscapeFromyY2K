@@ -23,7 +23,7 @@ const options = s => s.append(...Object.entries(WHO).map(([v, t]) => { const o =
 
 for (const a of ANSWERS.teams) {
   const n = a.team, t = teams[n] = { seen: 0, state: null, step: 0 }, s = t.box = el("section", "team"); s.style.setProperty("--c", a.hex);
-  const fill = x => x.replace(/\{(\w+)\}/g, (m, k) => ({ cd: a.correctCD, registers: a.registers, first: a.registers[0], color: a.color.toLowerCase(), phrase: X.teams[n].yell, mantis: X.teams[n].mantis, turn: X.teams[n].turn, serial: X.teams[n].serial || "any 2 characters" })[k] ?? m);
+  const fill = x => x.replace(/\{(\w+)\}/g, (m, k) => ({ cd: a.correctCD, registers: a.registers, first: a.registers[0], color: a.color.toLowerCase(), phrase: X.teams[n].yell, mantis: X.teams[n].mantis, serial: X.teams[n].serial || "any 2 characters" })[k] ?? m);
   const top = el("div", "top"); t.link = el("span", "off", "Not connected"); top.append(el("b", "", `Team ${n} (${a.color})`), t.link);
   t.name = el("div", "step", "-"); t.tip = el("div", "tip"); t.last = el("div"); t.score = el("div"); t.main = el("div", "btns"); t.log = el("div", "log"); t.hints = el("div", "hints");
   const nf = el("form"), ni = t.nameIn = el("input"); ni.autocomplete = "off"; ni.maxLength = 24; ni.placeholder = "Team name"; ni.setAttribute("aria-label", `Name for team ${n}`); ni.value = names[n] || ""; nf.append(ni, el("button", "", "Set name")); t.aim = el("div");

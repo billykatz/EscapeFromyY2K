@@ -25,8 +25,8 @@ To swap art, put your file in `images/` and change its name in `config/assets.js
 If answers change, open `print/index.html` and print new prop sheets.
 
 ## Wavelength regulator
-In `config/script.js`, each team has a `serial` (the 2 characters on its regulator) and a `turn` (how far to rotate it).
-While `serial` is `""`, the hunter accepts any 2 characters. Reprint the answer key after changing them.
+In `config/script.js`, each team has a `serial`: the 2 characters on its regulator.
+While `serial` is `""`, the hunter accepts any 2 characters. Reprint the answer key after changing one.
 
 ## Team names
 Enter each team's name on the runner page. It becomes their login and chat name, exactly as typed.
