@@ -204,9 +204,9 @@ window.SCRIPT = {
   runner: {
     results: "{sections}\n\nTime: {time}\nHints: {clues} (+{penalty})\nMinesweeper wins: {mines}\nFinal score: {score}",   // shown when a team finishes
     call: ["Hello? Yes, Hi this is Madison Porter from Olly and Porter Press. We are a publishing press and we are digitizing all training materials for companies across the US.",
-      "Apparently there is some big bug in our warehouse or data warehouse- something like that. I don't exactly. And I can't be bothered to find out, im on my way to a New Years Eve party to welcome the millennium.",
+      "Apparently there is some big bug in our warehouse or data warehouse- something like that. I don't know exactly. And I can't be bothered to find out, im on my way to a New Years Eve party to welcome the millennium.",
       "Everything is talking about this bug so how lucky am I that four of the best exterminator teams were available with such late notice",
-      "Do me a favor and come to our office ASAP to dispatch this bug. We have a big shipment going out in the New Year and I can't have this infestation delaying it.",
+      "Do me a favor and come to our office ASAP to dispatch this bug. I have sent your a folder to your work station which will get you started.",
       "Okay, ciao for now"],
     1: "They have the envelope. The password is right but the keyboard types the wrong letters.",
     2: "Wait for them to put a CD in the computer, then press Right CD or Wrong CD. Their CD is {cd}.",
