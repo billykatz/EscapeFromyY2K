@@ -1,13 +1,15 @@
-// Every line of text. {color}, {team}, {phrase} and {mantis} are filled in per team.
+// Every line of text. {color}, {team}, {phrase}, {mantis} and {turn} are filled in per team.
 window.SCRIPT = {
   company: "Olly & Porter Press",
   short: "OPP",
   playerName: "Exterminators",   // chat name until the runner enters a team name
+  // serial: the 2 characters on that team's wavelength regulator. While it is "", the hunter accepts any 2 characters.
+  // turn: how far he tells them to rotate it.
   teams: {
-    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!" },
-    2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis" },
-    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy" },
-    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)" }
+    1: { yell: "I'M A CHUNKY MONKEY FROM FUNKY TOWN", mantis: "Praying Mantis, hear our prayers, we need you!", serial: "", turn: "60 degrees" },
+    2: { yell: "AFGHANISTAN BANANASTAND", mantis: "I pray, you pray, we all pray for the Mantis", serial: "", turn: "90 degrees" },
+    3: { yell: "BILLY OR BAILEY OR BAILEY OR BILLY", mantis: "Eat the buggy for yummy yummy in my tummy", serial: "", turn: "180 degrees" },
+    4: { yell: "SHE SELLS SEASHELLS FROM THE SEA SHORE", mantis: "Go go praying mantis (then the guitar riff, like Power Rangers)", serial: "", turn: "-90 degrees" }
   },
   login: {
     title: "OPP Data Warehouse", user: "exterminator{team}",   // or the team name, once the runner enters one
@@ -113,7 +115,12 @@ window.SCRIPT = {
     louder: ["One more time. EVEN LOUDER!!!!"],
     mantis: ["Wow maybe the CEO was smart for getting ACTUAL exterminators!",
       "You'll need to unleash the ultimate bug killing bug, the praying mantis.",
-      "That file the bug didn't want you to see is still open. Start there"],
+      "That file the bug didn't want you to see is still open. Start there",
+      "tell me when you decode that cipher!!!"],
+    decoded: "we decoded it",
+    regulator: ["ok once you locate the wavelength regulator", "tell me the 2 character serial number", "and I can tell you how to configure it", "so we can encode the praying mantis program correctly"],
+    serialWrong: ["hmm that doesnt look right. I need the 2 character serial number on the wavelength regulator"],
+    serialRight: ["perfect, thats the one", "rotate the wavelength regulator {turn}", "go do it at the main frame!"],
     waiting: ["omg it worked, the mantis heard you!!", "hang tight till the other teams are ready!"],
     // Questions they can ask while they wait
     afterMantis: [
@@ -181,7 +188,7 @@ window.SCRIPT = {
     5: "They double-click File System, then sort the {color} folders newest to oldest.",
     6: "They need to open 36685665 in Documents.",
     7: "Pop ups flood the screen, then the hunter speaks up about 10 seconds later. They press How? (or get told that closing windows won't work), click through the replies, then yell: \"{phrase}\". Press Again, then Louder, then Popups cleared.",
-    8: "T9 message, screwdriver, envelope, map, box. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
+    8: "They decode the T9 message and press \"we decoded it\". They find the map in the main frame, then type the wavelength regulator's serial number into chat: {serial}. The hunter tells them to rotate it {turn}, and they do that at the main frame. Their phrase: \"{mantis}\". Press Mantis summoned when they say it.",
     9: "Done. They can ask the hunter questions and see their score while they wait. Start the finale when all four teams are here.",
     10: "Finale is playing. Happy New Year!"
   }

@@ -6,7 +6,7 @@ const X = SCRIPT, ME = ANSWERS.teams[TEAM - 1], SAVE = `y2k-${ROOM}-${TEAM}`;
 const NAMES = { ceo: X.ceo.name, hunter: X.hunter.name };
 const FINALE = 10;
 for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty("--" + k, v);
-const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, first: ME.registers[0] })[k] ?? m);
+const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => ({ team: TEAM, color: ME.color.toLowerCase(), phrase: X.teams[TEAM].yell, mantis: X.teams[TEAM].mantis, turn: X.teams[TEAM].turn, first: ME.registers[0] })[k] ?? m);
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const copy = o => JSON.parse(JSON.stringify(o));
 
@@ -197,8 +197,9 @@ function zoomOpen(w, then) {
   g.animate([at((r.left - s.left) / scale, (r.top - s.top) / scale, r.width / scale), at(w.offsetLeft, w.offsetTop, w.offsetWidth)], { duration: T.windowZoom, easing: "steps(10)", fill: "both" });
   setTimeout(() => { g.remove(); w.style.visibility = ""; then(); }, T.windowZoom);
 }
-// The text box is only there while the register puzzle is waiting for an answer
-const canType = who => who === "hunter" && S.step === 4 && S.ready && !S.flags.solved;
+// The text box is only there while the hunter is waiting for the registers or the regulator's serial number
+const wantsSerial = () => S.step === 8 && !!S.flags.serialAsked && !S.flags.serialDone;
+const canType = who => who === "hunter" && ((S.step === 4 && S.ready && !S.flags.solved) || wantsSerial());
 function openChat(who) {
   const b = win("chat-" + who, `${NAMES[who]} - Instant Message`, { x: who === "ceo" ? 140 : 172, y: who === "ceo" ? 14 : 58, w: 600, h: 572, resize: true });
   if (b) {
@@ -231,12 +232,12 @@ function drawChoices() {
     const w = wins.get("chat-" + who); if (!w) continue; const mine = choices?.who === who ? choices : null, form = w.querySelector("form");
     if (form.hidden === canType(who)) { form.hidden = !form.hidden; if (!form.hidden) focusChat(who); }
     w.querySelector(".choices").replaceChildren(...(mine ? mine.options : []).map(o => { const b = el("button", "", o.say); b.onclick = () => { choices = null; drawChoices(); playerSays(who, o.say); mine.pick(o); }; return b; }));
-    if (who === "hunter" && !mine && hinting()) { const b = el("button", "", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", X.hint.ask); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
+    if (who === "hunter" && (!mine || mine.hints) && hinting()) { const b = el("button", "", hintText(X.hint.button)); b.onclick = () => askHint(text => { add("hunter", "me", X.hint.ask); playSound("sent"); drawChoices(); im("hunter", [text]); }); w.querySelector(".choices").append(b); }
     w.querySelector(".log").scrollTop = 1e9;
   }
 }
-// Shows reply buttons in a chat and waits for the team to click one
-const ask = (who, options) => new Promise(pick => { choices = { who, pick, options: options.map(o => typeof o === "string" ? { say: o } : o) }; openChat(who); drawChoices(); });
+// Shows reply buttons in a chat and waits for the team to click one. "hints" keeps the hint button next to them
+const ask = (who, options, hints = false) => new Promise(pick => { choices = { who, pick, hints, options: options.map(o => typeof o === "string" ? { say: o } : o) }; openChat(who); drawChoices(); });
 async function converse(who, items) {
   let lines = []; const flush = async () => { if (lines.length) await im(who, lines); lines = []; };
   for (const i of items) { if (typeof i === "string") lines.push(i); else { await flush(); await ask(who, i.options); } }
@@ -244,15 +245,19 @@ async function converse(who, items) {
 }
 let puzzled = false;
 // Hunter only understands register answers. Real answers from other puzzles get no reply, so nobody thinks they are wrong
-function confused(t) {
+function confused(t, lines = X.hunter.confused) {
   const flat = x => x.toLowerCase().replace(/[^a-z0-9]/g, ""), said = flat(t), team = X.teams[TEAM];
   if (puzzled || (said.length > 5 && [team.yell, team.mantis, ANSWERS.t9Message].some(a => flat(a).includes(said) || said.includes(flat(a))))) return;
-  puzzled = true; im("hunter", X.hunter.confused).then(() => puzzled = false);
+  puzzled = true; im("hunter", lines).then(() => puzzled = false);
 }
 function playerSays(who, t, typed = false) {
   add(who, "me", t); playSound("sent");
   if (S.step === 5 && looksLikePassword(t)) { S.attempt = t + " (typed in chat)"; save(); im(who, X.wrongBox).then(() => { if (who === "ceo") setTimeout(() => sign("ceo", false), T.chatGap * 2); }); return; }
   if (who !== "hunter") return;
+  if (typed && wantsSerial()) {
+    if (!readSerial(t)) return confused(t, X.hunter.serialWrong);
+    S.attempt = t; S.flags.serialDone = true; save(); drawChoices(); im("hunter", X.hunter.serialRight); return;
+  }
   const got = S.step === 4 && !S.flags.solved ? readRegisters(t) : null;
   if (!got) { if (typed && on.hunter) confused(t); return; }
   S.attempt = got; save();
@@ -270,6 +275,13 @@ function readRegisters(t) {
     : [...t.matchAll(/([1-4])?[^A-Z0-9]*(?:IS|TO|GOES TO)?[^A-Z0-9]*(?<![A-Z])([ABCD])(?![A-Z])/g)].map(m => [m[1], m[2]]);
   if (p.length === 4) { if (p.every(q => q[0])) p.sort((a, b) => a[0] - b[0]); return p.map(q => q[1]).join(""); }
   return /^[ABCD]{4}$/.test(bare) ? bare : null;
+}
+
+// Understands "K7", "k-7" and "the serial is K7". With no serial set for the team, any 2 characters will do
+function readSerial(t) {
+  const flat = x => x.toUpperCase().replace(/[^A-Z0-9]/g, ""), want = flat(X.teams[TEAM].serial), words = t.split(/[^A-Za-z0-9]+/);
+  if (want) return flat(t) === want || words.some(w => flat(w) === want);
+  return (flat(t).length === 2 && !/^(OK|NO|HI|YO|UM|UH)$/.test(flat(t))) || words.some(w => /^([A-Z]{2}|[A-Za-z]\d|\d[A-Za-z]|\d\d)$/.test(w) && !/^(OK|NO|HI|IT|IS)$/.test(w));
 }
 
 /* ---------- big effects ---------- */
@@ -296,7 +308,7 @@ async function chaseAgain() { const e = epoch; while (e === epoch) { await wait(
 let popN = 0, loud = 0;
 function popup(quiet) {
   const all = [...wins].filter(([k]) => k.startsWith("pop")); if (all.length >= T.popupMaxOnScreen) closeWin(all[0][0]);
-  const id = "pop" + ++popN, w = 230 + Math.random() * 130, h = w * 0.78 + 30;
+  const id = "pop" + ++popN, w = 190 + Math.random() * 100, h = w * 1.294 + 34;
   const b = win(id, X.popupTitles[popN % X.popupTitles.length], { w, h, x: Math.random() * (W() - w), y: Math.random() * (H() - h - 40), cls: "popup" });
   const i = el("img", "pic"); i.src = IMAGES.sexyBugs[popN % IMAGES.sexyBugs.length]; i.alt = ""; b.append(i);
   wins.get(id).querySelector(".bar button").onclick = () => { closeWin(id); tried(); for (let n = 0; n < T.popupsPerClose; n++) popup(); };
@@ -330,7 +342,7 @@ function openFile(f, n) {
   if (f.items) return openFolder(n, f.items);
   if (f.app) return f.app === "mines" ? openMines() : openBuddies();
   if (f.picture != null) {
-    const b = win("pic-" + n, n, { w: 460, h: 390, x: Math.min(700, W() - 470) }); if (b) { const i = el("img", "pic"); i.src = IMAGES.sexyBugs[f.picture]; i.alt = n; b.append(i); }
+    const b = win("pic-" + n, n, { w: 460, h: Math.min(625, H() - 60), x: Math.min(700, W() - 470) }); if (b) { const i = el("img", "pic"); i.src = IMAGES.sexyBugs[f.picture]; i.alt = n; b.append(i); }
     if (!S.pics.includes(n)) { const line = X.hunter.pictures[S.pics.length]; S.pics.push(n); save(); if (line) im("hunter", [line]).then(() => backOnTrack(S.pics.length)); } return;
   }
   if (f.image) { const b = win("img-" + n, n, { w: f.tall ? 600 : 560, h: Math.min(f.tall ? 940 : 530, H() - 60), x: f.tall ? Math.max(10, W() - 620) : 40, y: 20 }); if (b) { const i = el("img", "pic"); i.src = f.image; i.alt = n; b.append(i); } return; }
@@ -422,6 +434,8 @@ const STEPS = {
       await say("bugAngry", X.bugCockroach); await im("hunter", X.hunter.mantis);
     }
     clearPopups(); note(); chats(); done(); offerHints();
+    if (!S.flags.decoded) { await ask("hunter", [X.hunter.decoded], true); S.flags.decoded = true; save(); }
+    if (!S.flags.serialAsked) { await im("hunter", X.hunter.regulator); S.flags.serialAsked = true; save(); drawChoices(); }
   },
   async 9(resume) {
     done(); if (resume) chats(); else { playSound("riff"); await say("bugAngry", X.bugMantis); await chase(true); }
